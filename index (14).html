@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chill Hub</title>
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Lobster&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --pink: #ff66c4;
+      --pink-soft: #ffa6dc;
+      --overlay-light: linear-gradient(transparent, transparent);
+      --overlay-dark: linear-gradient(rgba(20, 10, 26, 0.35), rgba(20, 10, 26, 0.5));
+      --frame-fill: rgba(20, 10, 26, 0.38);
+      --text: #ffffff;
+      --tile: rgba(18, 10, 24, 0.88);
+      --input-bg: rgba(14, 8, 18, 0.85);
+      --input-text: #ffe4f3;
+      --input-hint: rgba(255, 228, 243, 0.55);
+      --logo-glow: 0 0 14px rgba(255, 102, 196, 0.85), 2px 3px 6px rgba(0, 0, 0, 0.5);
+    }
+    :root[data-theme="light"] {
+      --frame-fill: rgba(255, 240, 248, 0.34);
+      --text: #3b1030;
+      --tile: rgba(255, 255, 255, 0.92);
+      --input-bg: rgba(255, 255, 255, 0.92);
+      --input-text: #3b1030;
+      --input-hint: rgba(59, 16, 48, 0.5);
+      --logo-glow: 0 0 10px rgba(255, 102, 196, 0.5), 2px 3px 6px rgba(120, 30, 90, 0.25);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body { height: 100%; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px 16px;
+      font-family: 'Trebuchet MS', 'Segoe UI', sans-serif;
+      color: var(--text);
+      background-color: #2a1330;
+    }
+
+    /* ---------- wallpapers (one per mode, they crossfade) ---------- */
+    .wallpaper {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      opacity: 0;
+      transition: opacity 0.6s ease;
+    }
+    .wallpaper.light {
+      background-image: var(--overlay-light), url('bg-light.gif'), linear-gradient(135deg, #ffd9ef, #ffa6dc);
+    }
+    .wallpaper.dark {
+      background-image: var(--overlay-dark), url('bg-dark.gif'), linear-gradient(135deg, #3a1740, #6b2a5c 55%, #2a1330);
+    }
+    :root[data-theme="light"] .wallpaper.light { opacity: 1; }
+    :root[data-theme="dark"] .wallpaper.dark { opacity: 1; }
+
+    /* ---------- theme toggle ---------- */
+    .theme-toggle {
+      position: fixed;
+      top: 18px;
+      right: 18px;
+      width: 66px;
+      height: 34px;
+      border: none;
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.85);
+      cursor: pointer;
+      padding: 0;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+      z-index: 5;
+    }
+    .theme-toggle .knob {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #2a1330;
+      display: grid;
+      place-items: center;
+      transition: transform 0.25s ease, background 0.25s ease;
+    }
+    .theme-toggle .knob svg { width: 16px; height: 16px; }
+    .theme-toggle .moon { display: block; }
+    .theme-toggle .sun { display: none; }
+    :root[data-theme="light"] .theme-toggle .knob { transform: translateX(32px); background: #ff9ad5; }
+    :root[data-theme="light"] .theme-toggle .moon { display: none; }
+    :root[data-theme="light"] .theme-toggle .sun { display: block; }
+
+    /* ---------- falling petals ---------- */
+    #petals {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    /* ---------- clock (top left) ---------- */
+    .clock {
+      position: fixed;
+      top: 18px;
+      left: 18px;
+      padding: 7px 16px 8px;
+      border-radius: 18px;
+      background: var(--tile);
+      color: var(--text);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+      line-height: 1.15;
+      text-align: left;
+      z-index: 5;
+    }
+    .clock .time { display: block; font-size: 20px; font-weight: bold; }
+    .clock .date { display: block; font-size: 12.5px; opacity: 0.8; }
+
+    /* ---------- main frame ---------- */
+    .frame {
+      width: 100%;
+      max-width: 880px;
+      border: 10px solid var(--pink-soft);
+      border-radius: 56px;
+      background: var(--frame-fill);
+      -webkit-backdrop-filter: blur(6px);
+      backdrop-filter: blur(6px);
+      padding: clamp(28px, 6vw, 64px) clamp(18px, 5vw, 56px);
+      text-align: center;
+      box-shadow: 0 0 40px rgba(255, 102, 196, 0.35);
+    }
+
+    .logo {
+      margin: 0 0 clamp(10px, 2vw, 16px);
+      font-family: 'Lobster', cursive;
+      font-weight: normal;
+      font-size: clamp(52px, 11vw, 96px);
+      line-height: 1;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 0.25em;
+      text-shadow: var(--logo-glow);
+    }
+    .logo .hub {
+      background: var(--pink);
+      color: #fff;
+      padding: 0.04em 0.28em 0.14em 0.2em;
+      border-radius: 0.32em;
+      box-shadow: 0 4px 20px rgba(255, 102, 196, 0.6);
+      text-shadow: none;
+    }
+
+    .greeting {
+      margin: 0 0 12px;
+      font-size: clamp(18px, 3vw, 24px);
+      color: var(--text);
+      text-shadow: var(--greeting-shadow, none);
+    }
+
+    .countdown {
+      display: inline-block;
+      margin: 0 0 clamp(20px, 4vw, 34px);
+      padding: 6px 18px;
+      border-radius: 20px;
+      background: var(--pink);
+      color: #fff;
+      font-weight: bold;
+      font-size: clamp(14px, 2.4vw, 17px);
+      box-shadow: 0 3px 12px rgba(255, 102, 196, 0.5);
+    }
+    .quote {
+      max-width: 460px;
+      margin: 4px auto 0;
+      font-size: clamp(14px, 2.3vw, 17px);
+      font-style: italic;
+      line-height: 1.4;
+      color: var(--text);
+      opacity: 0.9;
+    }
+
+    /* ---------- search ---------- */
+    .search {
+      position: relative;
+      max-width: 520px;
+      margin: 0 auto clamp(22px, 4vw, 34px);
+    }
+    .search svg {
+      position: absolute;
+      left: 18px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 22px;
+      height: 22px;
+      color: var(--input-hint);
+      pointer-events: none;
+    }
+    .search input {
+      width: 100%;
+      height: 52px;
+      border: 2px solid transparent;
+      border-radius: 30px;
+      background: var(--input-bg);
+      color: var(--input-text);
+      font: inherit;
+      font-size: 18px;
+      padding: 0 20px 0 52px;
+      outline: none;
+    }
+    .search input::placeholder { color: var(--input-hint); }
+    .search input:focus-visible { border-color: var(--pink-soft); box-shadow: 0 0 0 4px rgba(255, 166, 220, 0.3); }
+
+    /* ---------- shortcut tiles ---------- */
+    .shortcuts {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: clamp(12px, 2.5vw, 22px);
+      padding-bottom: 26px;
+    }
+    .tile {
+      position: relative;
+      display: grid;
+      place-items: center;
+      width: clamp(60px, 11vw, 76px);
+      height: clamp(60px, 11vw, 76px);
+      border-radius: 20px;
+      background: var(--tile);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+      transition: transform 0.18s ease, box-shadow 0.18s ease, opacity 0.18s ease;
+      text-decoration: none;
+    }
+    .tile svg { width: 62%; height: 62%; }
+    .tile:hover, .tile:focus-visible {
+      transform: translateY(-4px) scale(1.06);
+      box-shadow: 0 8px 22px rgba(255, 102, 196, 0.55);
+      outline: none;
+    }
+    .tile:focus-visible { box-shadow: 0 0 0 4px var(--pink-soft), 0 8px 22px rgba(255, 102, 196, 0.55); }
+    .tile .name {
+      position: absolute;
+      bottom: -28px;
+      left: 50%;
+      transform: translateX(-50%);
+      white-space: nowrap;
+      font-size: 13px;
+      font-weight: bold;
+      color: var(--text);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.15s ease;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+    }
+    :root[data-theme="light"] .tile .name { text-shadow: none; }
+    :root[data-theme="light"] .tt-main { stroke: #111; }
+    .tile:hover .name, .tile:focus-visible .name { opacity: 1; }
+    .tile.dim { opacity: 0.25; }
+
+    .visually-hidden {
+      position: absolute;
+      width: 1px; height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; }
+    }
+
+    /* ---------- chat window ---------- */
+    .cc-overlay { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 16px; background: rgba(20, 10, 26, 0.5); }
+    .cc-overlay[hidden] { display: none; }
+    .cc-panel { width: 100%; max-width: 880px; height: min(680px, 100%); display: flex; flex-direction: column; overflow: hidden; border: 6px solid var(--pink-soft); border-radius: 36px; background: var(--tile); color: var(--text); box-shadow: 0 0 40px rgba(255, 102, 196, 0.45); }
+    .cc-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 18px 8px; }
+    .cc-head strong { font-family: 'Lobster', cursive; font-weight: normal; font-size: 28px; }
+    .cc-head span { margin-left: auto; font-size: 13px; opacity: 0.75; }
+    .cc-head button, .cc-tabs button { border: 0; font: inherit; cursor: pointer; }
+    .cc-head .cc-x { width: 34px; height: 34px; border-radius: 50%; background: var(--pink); color: #fff; font-size: 16px; }
+    .cc-head .cc-nickbtn { background: none; color: var(--pink); font-size: 13px; font-weight: bold; padding: 0; }
+    .cc-body { flex: 1; min-height: 0; display: flex; border-top: 2px solid var(--pink-soft); }
+    .cc-tabs { width: 210px; flex: none; display: flex; flex-direction: column; gap: 3px; padding: 10px; overflow-y: auto; border-right: 2px solid var(--pink-soft); }
+    .cc-tabs button { border: 0; font: inherit; cursor: pointer; text-align: left; padding: 7px 12px; border-radius: 14px; background: none; color: var(--text); font-size: 15px; white-space: nowrap; }
+    .cc-tabs button:hover { background: rgba(255, 102, 196, 0.18); }
+    .cc-tabs button.on { background: var(--pink); color: #fff; font-weight: bold; }
+    .cc-tabs .cc-cat { margin: 10px 0 2px 12px; font-size: 12px; font-weight: bold; opacity: 0.65; text-transform: uppercase; letter-spacing: 0.04em; }
+    .cc-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+    .cc-chname { padding: 10px 16px; font-weight: bold; border-bottom: 2px solid var(--pink-soft); }
+    @media (max-width: 600px) {
+      .cc-body { flex-direction: column; }
+      .cc-tabs { width: auto; flex-direction: row; align-items: center; overflow-x: auto; overflow-y: hidden; border-right: 0; border-bottom: 2px solid var(--pink-soft); }
+      .cc-tabs .cc-cat { display: none; }
+    }
+    .cc-msgs { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 10px 16px; border-bottom: 2px solid var(--pink-soft); }
+    .cc-m { max-width: 85%; padding: 7px 13px; border-radius: 16px; background: rgba(255, 166, 220, 0.28); align-self: flex-start; overflow-wrap: anywhere; }
+    .cc-m.mine { align-self: flex-end; background: var(--pink); color: #fff; }
+    .cc-m b { font-size: 12px; margin-right: 6px; }
+    .cc-m time { font-size: 11px; opacity: 0.7; }
+    .cc-role { display: inline-block; margin-right: 6px; padding: 1px 8px; border-radius: 10px; font-size: 10px; font-weight: bold; color: #fff; vertical-align: 1px; background: #a77aa0; }
+    .cc-role-owner { background: #d99100; }
+    .cc-role-coowner { background: #f26a2e; }
+    .cc-role-mod { background: #2f9e6e; }
+    .cc-login { align-items: center; }
+    .cc-login span { flex: 1 1 200px; font-size: 14px; }
+    .cc-login button { height: 44px; border: 0; border-radius: 24px; background: var(--pink); color: #fff; font: inherit; font-weight: bold; padding: 0 20px; cursor: pointer; }
+    .cc-m p { margin: 1px 0 0; font-size: 15px; line-height: 1.35; }
+    .cc-hint { margin: auto; text-align: center; opacity: 0.7; }
+    .cc-form { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 14px 14px; }
+    .cc-form[hidden] { display: none; }
+    .cc-form input { flex: 1 1 150px; min-width: 0; height: 44px; border: 2px solid transparent; border-radius: 24px; background: var(--input-bg); color: var(--input-text); font: inherit; font-size: 16px; padding: 0 18px; outline: none; }
+    .cc-form input:focus-visible { border-color: var(--pink-soft); box-shadow: 0 0 0 4px rgba(255, 166, 220, 0.3); }
+    .cc-form button { border: 0; border-radius: 24px; background: var(--pink); color: #fff; font: inherit; font-weight: bold; padding: 0 20px; cursor: pointer; }
+    .cc-form button:disabled { opacity: 0.5; cursor: default; }
+  </style>
+</head>
+<body>
+
+  <div class="wallpaper light" aria-hidden="true"></div>
+  <div class="wallpaper dark" aria-hidden="true"></div>
+
+  <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch between dark and light mode">
+    <span class="knob">
+      <svg class="moon" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></svg>
+      <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="#fff"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/></svg>
+    </span>
+  </button>
+
+  <canvas id="petals" aria-hidden="true"></canvas>
+
+
+  <div class="clock" aria-label="Current time and date">
+    <time class="time" id="clock-time"></time>
+    <span class="date" id="clock-date"></span>
+  </div>
+
+  <main class="frame">
+    <h1 class="logo" aria-label="Chill Hub"><span>Chill</span><span class="hub">Hub</span></h1>
+    <p class="greeting" id="greeting"></p>
+    <p class="countdown" id="countdown"></p>
+
+    <form class="search" id="search-form" role="search">
+      <label class="visually-hidden" for="search-input">Search Chill Hub</label>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M20 20l-4.8-4.8"/></svg>
+      <input id="search-input" type="search" placeholder="Search Chill Hub" autocomplete="off">
+    </form>
+
+    <ul class="shortcuts" id="shortcuts"></ul>
+
+    <p class="quote" id="quote"></p>
+
+  </main>
+
+  <div class="cc-overlay" id="cc-overlay" hidden>
+    <section class="cc-panel" role="dialog" aria-label="The MAFIOSO">
+      <header class="cc-head"><strong>The MAFIOSO</strong><span id="cc-me"></span><button class="cc-x" id="cc-close" type="button" aria-label="Close chat">✕</button></header>
+      <div class="cc-body">
+        <nav class="cc-tabs" id="cc-tabs" aria-label="Channels"></nav>
+        <div class="cc-main">
+          <div class="cc-chname" id="cc-chname"></div>
+          <div class="cc-msgs" id="cc-msgs"></div>
+          <div class="cc-form cc-login" id="cc-login"><span id="cc-loginmsg">Checking sign-in…</span><button id="cc-signin" type="button">Sign in with Google</button></div>
+          <form class="cc-form" id="cc-send" hidden><input id="cc-text" maxlength="500" placeholder="Say something nice…" autocomplete="off" aria-label="Message"><button id="cc-go" type="submit" disabled>Send</button></form>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    /* =========================================================
+       YOUR SHORTCUTS
+       Each icon on the page is one line below. To change where
+       an icon goes, edit its  url.  To add a new one, copy a
+       line and change name, url, keywords and icon.
+       external: true opens in a new tab.
+       ========================================================= */
+    const SHORTCUTS = [
+      { name: 'The MAFIOSO', url: '#chat',                         external: false, icon: 'chat',      keywords: 'chat server community discord talk friends mafiso mafioso' },
+      { name: 'Geometry Dash', url: 'geo.html',                       external: false, icon: 'geodash',   keywords: 'geo game geometry dash' },
+      { name: 'Opium',         url: 'https://s3.amazonaws.com/opiumbest/study', external: true,  icon: 'opium',     keywords: 'opium study' }
+    ];
+
+    /* Icons are drawn as simple SVGs. To use your own image
+       instead, replace an icon with:  icon: 'img:my-icon.png'  */
+    const ICONS = {
+      chat: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 8h28a5 5 0 0 1 5 5v16a5 5 0 0 1-5 5H21l-9 7v-7h-2a5 5 0 0 1-5-5V13a5 5 0 0 1 5-5z" fill="#ff66c4"/><circle cx="16" cy="21" r="2.6" fill="#fff"/><circle cx="24" cy="21" r="2.6" fill="#fff"/><circle cx="32" cy="21" r="2.6" fill="#fff"/></svg>',
+      discord: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M9 14c4-3 9-4 15-4s11 1 15 4c3 6 4 13 3 21-4 3-8 4-11 4l-2-4c-3 1-6 1-10 0l-2 4c-3 0-7-1-11-4-1-8 0-15 3-21z" fill="#5865F2"/><ellipse cx="18" cy="26" rx="3.4" ry="4" fill="#fff"/><ellipse cx="30" cy="26" rx="3.4" ry="4" fill="#fff"/></svg>',
+      geodash: '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="6" width="36" height="36" rx="4" fill="#f5d51b" stroke="#111" stroke-width="3"/><rect x="12" y="12" width="24" height="24" rx="2" fill="#35d6e6" stroke="#111" stroke-width="2"/><rect x="16" y="17" width="6" height="6" fill="#111"/><rect x="26" y="17" width="6" height="6" fill="#111"/><rect x="16" y="28" width="16" height="4" fill="#111"/></svg>',
+      opium: '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="5" width="38" height="38" rx="11" fill="#8b5cf6"/><circle cx="24" cy="24" r="10" fill="none" stroke="#fff" stroke-width="5"/><circle cx="24" cy="24" r="3" fill="#ffd0ec"/></svg>'
+    };
+
+    const list = document.getElementById('shortcuts');
+
+    SHORTCUTS.forEach(function (s) {
+      const li = document.createElement('li');
+      const a = document.createElement('a');
+      a.className = 'tile';
+      a.href = s.url;
+      a.setAttribute('aria-label', s.name);
+      if (s.external) { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
+      if (s.url === '#chat') a.addEventListener('click', function (e) { e.preventDefault(); window.dispatchEvent(new Event('openchat')); });
+
+      if (s.icon.indexOf('img:') === 0) {
+        const img = document.createElement('img');
+        img.src = s.icon.slice(4);
+        img.alt = '';
+        img.style.cssText = 'width:62%;height:62%;object-fit:contain';
+        a.appendChild(img);
+      } else {
+        a.insertAdjacentHTML('beforeend', ICONS[s.icon] || '');
+      }
+
+      const label = document.createElement('span');
+      label.className = 'name';
+      label.textContent = s.name;
+      a.appendChild(label);
+
+      s.el = a;
+      li.appendChild(a);
+      list.appendChild(li);
+    });
+
+    /* ---------- search ----------
+       Typing dims the icons that don't match. Press Enter to open
+       the first match, or search Google if nothing matches. */
+    const input = document.getElementById('search-input');
+
+    function matches(s, q) {
+      return (s.name + ' ' + s.keywords).toLowerCase().indexOf(q) !== -1;
+    }
+
+    input.addEventListener('input', function () {
+      const q = input.value.trim().toLowerCase();
+      SHORTCUTS.forEach(function (s) {
+        s.el.classList.toggle('dim', q !== '' && !matches(s, q));
+      });
+    });
+
+    document.getElementById('search-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      const q = input.value.trim().toLowerCase();
+      if (!q) return;
+      const hit = SHORTCUTS.find(function (s) { return matches(s, q); });
+      if (hit) {
+        if (hit.url === '#chat') window.dispatchEvent(new Event('openchat'));
+        else if (hit.external) window.open(hit.url, '_blank', 'noopener');
+        else window.location.href = hit.url;
+      } else {
+        window.open('https://www.google.com/search?q=' + encodeURIComponent(input.value.trim()), '_blank', 'noopener');
+      }
+    });
+
+    /* ---------- clock, date and greeting ----------
+       Uses the visitor's own device time. The greeting changes with the hour:
+       edit the words below if you want different ones. */
+    function greetingFor(hour) {
+      if (hour >= 5 && hour < 12) return 'Good morning';
+      if (hour >= 12 && hour < 17) return 'Good afternoon';
+      if (hour >= 17 && hour < 21) return 'Good evening';
+      return 'Hey, night owl';
+    }
+
+    /* ---------- countdown ----------
+       Change BREAK_LAST_DAY to the last day of school before the break
+       (year-month-day). BREAK_NAME is the words shown after "until". */
+    const BREAK_LAST_DAY = '2026-12-18';
+    const BREAK_NAME = 'winter break';
+
+    function countdownText(now) {
+      const parts = BREAK_LAST_DAY.split('-').map(Number);
+      const target = new Date(parts[0], parts[1] - 1, parts[2]);
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const days = Math.round((target - today) / 86400000);
+      if (days > 1) return days + ' days until ' + BREAK_NAME;
+      if (days === 1) return '1 day until ' + BREAK_NAME;
+      if (days === 0) return 'Last day before ' + BREAK_NAME + '!';
+      return 'Enjoy ' + BREAK_NAME;
+    }
+
+    /* ---------- cozy quote of the day ----------
+       One line per day, so everyone sees the same one all day long.
+       Add your own lines to the list, it will cycle through all of them. */
+    const QUOTES = [
+      'Small steps still count as moving forward.',
+      'Be gentle with yourself today.',
+      'Rest is part of the plan too.',
+      'Good things take a little time to bloom.',
+      'One thing at a time is plenty.',
+      'Breathe in, breathe out. You’ve got this.',
+      'Make today a little softer.',
+      'You don’t have to do it all before lunch.',
+      'Even the cherry trees take a season to rest.',
+      'A calm mind gets more done than a rushed one.',
+      'Take the snack break. You earned it.',
+      'Progress looks different for everyone.',
+      'It’s okay to start again.',
+      'Today is a good day to be kind to yourself.',
+      'Slow mornings make good days.',
+      'You’re doing better than you think.',
+      'Let the little things be little.',
+      'Warm drink, deep breath, next page.',
+      'Not every day has to be a big one.',
+      'Your best today is enough.',
+      'Stay curious, stay cozy.',
+      'A short walk can reset a long day.',
+      'Hard days end, and so do hard tests.',
+      'Be the calm in someone else’s busy day.',
+      'Little by little, it all adds up.',
+      'It’s a good day to be a little proud of yourself.',
+      'You can take a minute. The world will wait.',
+      'Soft music, soft light, soft heart.',
+      'Everything feels lighter after a good laugh.',
+      'The best plans leave room for rest.'
+    ];
+
+    function quoteFor(now) {
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const dayNumber = Math.floor((today - new Date(2026, 0, 1)) / 86400000);
+      return QUOTES[((dayNumber % QUOTES.length) + QUOTES.length) % QUOTES.length];
+    }
+
+    function updateClock() {
+      const now = new Date();
+      document.getElementById('clock-time').textContent =
+        now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+      document.getElementById('clock-date').textContent =
+        now.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
+      document.getElementById('greeting').textContent = greetingFor(now.getHours());
+      document.getElementById('countdown').textContent = countdownText(now);
+      document.getElementById('quote').textContent = quoteFor(now);
+    }
+
+    updateClock();
+    setInterval(updateClock, 1000);
+
+    /* ---------- falling petals ----------
+       Drawn on one canvas so it stays light on a Chromebook.
+       To change how many fall, edit the number 45000 below (bigger = fewer). */
+    const petalCanvas = document.getElementById('petals');
+    const petalCtx = petalCanvas.getContext('2d');
+    const PETAL_COLORS = ['#ffc2dd', '#ff9ccb', '#ffffff', '#ff7eb8'];
+    let petals = [];
+    let petalsOn = false;
+    let petalFrame = 0;
+    let petalLast = 0;
+
+    function sizePetalCanvas() {
+      petalCanvas.width = window.innerWidth;
+      petalCanvas.height = window.innerHeight;
+    }
+
+    function makePetal(spreadAcrossScreen) {
+      return {
+        baseX: Math.random() * window.innerWidth,
+        y: spreadAcrossScreen ? Math.random() * window.innerHeight : -20,
+        size: 6 + Math.random() * 8,
+        speed: 30 + Math.random() * 50,
+        sway: 20 + Math.random() * 30,
+        swaySpeed: 0.6 + Math.random() * 1.2,
+        phase: Math.random() * 6.28,
+        rot: Math.random() * 6.28,
+        rotSpeed: (Math.random() - 0.5) * 2,
+        flip: Math.random() * 6.28,
+        color: PETAL_COLORS[Math.floor(Math.random() * PETAL_COLORS.length)],
+        alpha: 0.55 + Math.random() * 0.35
+      };
+    }
+
+    function buildPetals() {
+      const count = Math.max(14, Math.min(40, Math.round(window.innerWidth * window.innerHeight / 45000)));
+      petals = [];
+      for (let i = 0; i < count; i++) petals.push(makePetal(true));
+    }
+
+    function drawPetal(p) {
+      const s = p.size;
+      petalCtx.save();
+      petalCtx.translate(p.baseX + Math.sin(p.phase) * p.sway, p.y);
+      petalCtx.rotate(p.rot);
+      petalCtx.scale(0.35 + 0.65 * Math.abs(Math.cos(p.flip)), 1);
+      petalCtx.globalAlpha = p.alpha;
+      petalCtx.fillStyle = p.color;
+      petalCtx.beginPath();
+      petalCtx.moveTo(0, -s);
+      petalCtx.bezierCurveTo(s * 0.9, -s * 0.5, s * 0.7, s * 0.7, 0, s);
+      petalCtx.bezierCurveTo(-s * 0.7, s * 0.7, -s * 0.9, -s * 0.5, 0, -s);
+      petalCtx.fill();
+      petalCtx.restore();
+    }
+
+    function petalLoop(t) {
+      const dt = Math.min((t - (petalLast || t)) / 1000, 0.05);
+      petalLast = t;
+      petalCtx.clearRect(0, 0, petalCanvas.width, petalCanvas.height);
+      for (let i = 0; i < petals.length; i++) {
+        const p = petals[i];
+        p.y += p.speed * dt;
+        p.phase += p.swaySpeed * dt;
+        p.rot += p.rotSpeed * dt;
+        p.flip += p.swaySpeed * 1.5 * dt;
+        if (p.y > window.innerHeight + 20) petals[i] = makePetal(false);
+        else drawPetal(p);
+      }
+      petalFrame = requestAnimationFrame(petalLoop);
+    }
+
+    function setPetals(on) {
+      petalsOn = on;
+      cancelAnimationFrame(petalFrame);
+      petalCtx.clearRect(0, 0, petalCanvas.width, petalCanvas.height);
+      if (on) {
+        sizePetalCanvas();
+        buildPetals();
+        petalLast = 0;
+        petalFrame = requestAnimationFrame(petalLoop);
+      }
+    }
+
+    window.addEventListener('resize', function () {
+      if (petalsOn) { sizePetalCanvas(); buildPetals(); }
+    });
+
+    /* Petals fall all the time, except for people whose device is set to reduce motion. */
+    setPetals(!window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+    /* ---------- dark / light mode ---------- */
+    const root = document.documentElement;
+
+    /* The page always opens in light mode. */
+
+    document.getElementById('theme-toggle').addEventListener('click', function () {
+      const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+    });
+  </script>
+
+  <script type="module">
+    import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {getFirestore,collection,addDoc,query,orderBy,limit,onSnapshot,doc,getDoc} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyCvBcPNBcW6JYVQ_kFEszo9L5NWZj-XYqk",
+      authDomain: "chillhub-65c79.firebaseapp.com",
+      projectId: "chillhub-65c79",
+      storageBucket: "chillhub-65c79.firebasestorage.app",
+      messagingSenderId: "925235765068",
+      appId: "1:925235765068:web:dd87ea4d9e5895498af9e9"
+    };
+
+    const CHANNELS = [
+      { id: 'rules', label: '# rules' },
+      { cat: 'Important ❗' },
+      { id: 'announcements', label: '# announcements' },
+      { id: 'quote-of-the-day', label: '📢 quote-of-the-day' },
+      { id: 'rules-for-mafioso', label: '# rules-for-mafioso' },
+      { id: 'sneakpeaks', label: '📢 sneakpeaks 🤫' },
+      { id: 'updates', label: '📢 updates' },
+      { id: 'hall-of-shame', label: '# hall-of-shame' },
+      { id: 'warnings', label: '📢 warnings ⚠️' },
+      { id: 'roles', label: '# roles' },
+      { id: 'hall-of-fame', label: '# hall-of-fame' },
+      { id: 'meeting', label: '# meeting' },
+      { id: 'giveaways', label: '# giveaways 🎉' }
+    ];
+    const ROLES = { owner: '👑 Owner', coowner: 'Co-Owner', mod: 'Mod', member: 'Member' };
+
+    let current = 'announcements', nick = '', myRole = 'member', state = 'loading';
+    let db = null, auth = null, unsub = null, lastSend = 0, lastMsgs = [], started = false;
+    const $ = function (id) { return document.getElementById(id); };
+    try { const app = initializeApp(FIREBASE_CONFIG); db = getFirestore(app); auth = getAuth(app); } catch (e) { db = null; }
+
+    function note(t) { const b = $('cc-msgs'); b.textContent = ''; const p = document.createElement('p'); p.className = 'cc-hint'; p.textContent = t; b.appendChild(p); }
+
+    function applyState() {
+      const me = $('cc-me'); me.textContent = '';
+      $('cc-login').hidden = state === 'in'; $('cc-send').hidden = state !== 'in';
+      if (state === 'in') {
+        me.append(nick + ' ');
+        const rb = document.createElement('span'); rb.className = 'cc-role cc-role-' + myRole; rb.textContent = ROLES[myRole]; me.append(rb, ' · ');
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'cc-nickbtn'; b.textContent = 'sign out';
+        b.onclick = function () { signOut(auth); }; me.appendChild(b);
+      }
+      $('cc-loginmsg').textContent = state === 'denied' ? 'That Google account isn’t on the approved list. Ask the owner to add you.'
+        : state === 'loading' ? 'Checking sign-in…' : 'Sign in with the Google account the owner approved.';
+      $('cc-signin').hidden = state === 'loading';
+      $('cc-signin').textContent = state === 'denied' ? 'Try another account' : 'Sign in with Google';
+    }
+
+    function render(msgs) {
+      lastMsgs = msgs; const box = $('cc-msgs');
+      const stick = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+      box.textContent = '';
+      if (!msgs.length) { note('No messages yet. Say hi!'); return; }
+      msgs.forEach(function (m) {
+        const el = document.createElement('div'); el.className = 'cc-m' + (state === 'in' && m.name === nick ? ' mine' : '');
+        const role = ROLES[m.role] ? m.role : 'member';
+        const rb = document.createElement('span'); rb.className = 'cc-role cc-role-' + role; rb.textContent = ROLES[role];
+        const b = document.createElement('b'); b.textContent = m.name || 'Someone';
+        const t = document.createElement('time'); t.textContent = new Date(m.ts || 0).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+        const p = document.createElement('p'); p.textContent = m.text || '';
+        el.append(rb, b, t, p); box.appendChild(el);
+      });
+      if (stick) box.scrollTop = box.scrollHeight;
+    }
+
+    function stop() { if (unsub) { unsub(); unsub = null; } }
+
+    function openChannel(c) {
+      current = c;
+      document.querySelectorAll('#cc-tabs button').forEach(function (b) { const on = b.dataset.c === c; b.classList.toggle('on', on); if (on) $('cc-chname').textContent = b.dataset.label; });
+      stop();
+      if (!db) { note('Chat isn’t connected right now.'); return; }
+      if (state !== 'in') { note(state === 'loading' ? 'Checking sign-in…' : 'Sign in with an approved account to see the chat.'); return; }
+      note('Loading messages…');
+      const q = query(collection(db, 'channels', c, 'messages'), orderBy('ts', 'desc'), limit(100));
+      unsub = onSnapshot(q, function (s) { render(s.docs.map(function (d) { return d.data(); }).reverse()); $('cc-msgs').scrollTop = $('cc-msgs').scrollHeight; },
+        function (e) { note('Couldn’t load messages (' + (e.code || 'error') + ').'); });
+    }
+
+    CHANNELS.forEach(function (c) {
+      if (c.cat) { const s = document.createElement('div'); s.className = 'cc-cat'; s.textContent = c.cat; $('cc-tabs').appendChild(s); return; }
+      const b = document.createElement('button'); b.type = 'button'; b.dataset.c = c.id; b.dataset.label = c.label; b.textContent = c.label;
+      b.onclick = function () { openChannel(c.id); }; $('cc-tabs').appendChild(b);
+    });
+
+    function openChat() {
+      $('cc-overlay').hidden = false; applyState();
+      if (!started) { started = true; openChannel(current); } else if (!unsub) openChannel(current);
+      if (state === 'in') setTimeout(function () { $('cc-text').focus(); }, 50);
+    }
+    function closeChat() { $('cc-overlay').hidden = true; stop(); }
+
+    window.addEventListener('openchat', openChat);
+    $('cc-close').onclick = closeChat;
+    $('cc-overlay').addEventListener('click', function (e) { if (e.target === $('cc-overlay')) closeChat(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('cc-overlay').hidden) closeChat(); });
+
+    $('cc-signin').onclick = async function () {
+      if (!auth) return;
+      try {
+        if (state === 'denied') await signOut(auth);
+        const prov = new GoogleAuthProvider(); prov.setCustomParameters({ prompt: 'select_account' });
+        await signInWithPopup(auth, prov);
+      } catch (e) { $('cc-loginmsg').textContent = 'Sign-in didn’t finish (' + (e.code || 'error') + '). Try again.'; }
+    };
+
+    if (auth) {
+      onAuthStateChanged(auth, async function (u) {
+        stop();
+        if (!u) { state = 'out'; nick = ''; myRole = 'member'; }
+        else {
+          try {
+            const s = await getDoc(doc(db, 'members', (u.email || '').toLowerCase()));
+            if (s.exists() && s.data().nickname) { nick = String(s.data().nickname); myRole = ROLES[s.data().role] ? s.data().role : 'member'; state = 'in'; }
+            else state = 'denied';
+          } catch (e) { state = 'denied'; }
+        }
+        applyState();
+        if (!$('cc-overlay').hidden) openChannel(current);
+      });
+    } else { state = 'out'; }
+    applyState();
+
+    $('cc-text').oninput = function () { $('cc-go').disabled = !$('cc-text').value.trim(); };
+    $('cc-send').onsubmit = async function (e) {
+      e.preventDefault(); const v = $('cc-text').value.trim().slice(0, 500);
+      if (!v || !db || state !== 'in' || Date.now() - lastSend < 1500) return;
+      lastSend = Date.now(); $('cc-text').value = ''; $('cc-go').disabled = true;
+      try { await addDoc(collection(db, 'channels', current, 'messages'), { name: nick, text: v, ts: Date.now(), role: myRole }); }
+      catch (err) { $('cc-text').value = v; $('cc-go').disabled = false; $('cc-text').placeholder = 'Couldn’t send. Check Firebase sign-in and rules.'; }
+    };
+  </script>
+</body>
+</html>
