@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Chill Hub</title>
+  <title>ChillHub 3.2</title>
   <link rel="icon" type="image/png" href="favicon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -319,6 +319,11 @@
     .cc-login span { flex: 1 1 200px; font-size: 14px; }
     .cc-login button { height: 44px; border: 0; border-radius: 24px; background: var(--pink); color: #fff; font: inherit; font-weight: bold; padding: 0 20px; cursor: pointer; }
     .cc-dmhint { margin: 2px 12px; font-size: 13px; opacity: 0.65; }
+    .cc-bell { border: 0; border-radius: 14px; background: rgba(255, 102, 196, 0.18); color: var(--text); font: inherit; font-size: 12px; padding: 5px 10px; cursor: pointer; }
+    .cc-badge { float: right; min-width: 20px; padding: 0 6px; margin-left: 8px; border-radius: 10px; background: #ff3b6b; color: #fff; font-size: 12px; font-weight: bold; text-align: center; line-height: 20px; }
+    .cc-toast { position: fixed; right: 16px; bottom: 16px; z-index: 30; max-width: min(320px, calc(100vw - 32px)); padding: 10px 14px; border: 3px solid var(--pink-soft); border-radius: 18px; background: var(--tile); color: var(--text); cursor: pointer; box-shadow: 0 6px 24px rgba(255, 102, 196, 0.4); overflow-wrap: anywhere; }
+    .cc-toast[hidden] { display: none; }
+    .cc-toast b { display: block; font-size: 13px; }
     .cc-m p { margin: 1px 0 0; font-size: 15px; line-height: 1.35; }
     .cc-hint { margin: auto; text-align: center; opacity: 0.7; }
     .cc-form { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 14px 14px; }
@@ -366,9 +371,11 @@
 
   </main>
 
+  <div class="cc-toast" id="cc-toast" hidden role="status"></div>
+
   <div class="cc-overlay" id="cc-overlay" hidden>
     <section class="cc-panel" role="dialog" aria-label="The MAFIOSO">
-      <header class="cc-head"><strong>The MAFIOSO</strong><span id="cc-me"></span><button class="cc-x" id="cc-close" type="button" aria-label="Close chat">✕</button></header>
+      <header class="cc-head"><strong>The MAFIOSO</strong><span id="cc-me"></span><button class="cc-bell" id="cc-bell" type="button" hidden>🔔 Turn on notifications</button><button class="cc-x" id="cc-close" type="button" aria-label="Close chat">✕</button></header>
       <div class="cc-body">
         <nav class="cc-tabs" id="cc-tabs" aria-label="Channels"></nav>
         <div class="cc-main">
@@ -700,6 +707,7 @@
     function link(label, fn) { const b = document.createElement('button'); b.type = 'button'; b.className = 'cc-nickbtn'; b.textContent = label; b.onclick = fn; return b; }
 
     function applyState() {
+      updateBell();
       const me = $('cc-me'); me.textContent = '';
       $('cc-login').hidden = state === 'in'; $('cc-send').hidden = state !== 'in';
       $('cc-req').hidden = !(state === 'denied' || (state === 'in' && reqOpen));
@@ -757,13 +765,68 @@
       if (!db || state !== 'in') return;
       setDoc(doc(db, 'people', nick), { ts: Date.now() }).catch(function () {});
       peopleUnsub = onSnapshot(collection(db, 'people'), function (s) {
-        renderPeople(s.docs.map(function (d) { return d.id; }).filter(function (n) { return n !== nick; }).sort(function (a, b) { return a.toLowerCase() < b.toLowerCase() ? -1 : 1; }));
+        const list = s.docs.map(function (d) { return d.id; }).filter(function (n) { return n !== nick; }).sort(function (a, b) { return a.toLowerCase() < b.toLowerCase() ? -1 : 1; });
+        renderPeople(list); list.forEach(function (n) { watch('dm:' + n); }); updateBadges();
       }, function (e) { renderPeople('Couldn’t load people (' + (e.code || 'error') + ').'); });
     }
+
+    const unread = {}, watchers = {};
+    const baseTitle = document.title;
+    let toastTimer = null, toastKey = '';
+
+    function updateBell() { $('cc-bell').hidden = !('Notification' in window) || Notification.permission !== 'default'; }
+    $('cc-bell').onclick = async function () { try { await Notification.requestPermission(); } catch (e) {} updateBell(); };
+
+    function updateBadges() {
+      document.querySelectorAll('#cc-tabs button').forEach(function (b) {
+        const old = b.querySelector('.cc-badge'); if (old) old.remove();
+        const n = unread[b.dataset.c];
+        if (n) { const s = document.createElement('span'); s.className = 'cc-badge'; s.textContent = n > 99 ? '99+' : String(n); b.prepend(s); }
+      });
+      const total = Object.keys(unread).reduce(function (a, k) { return a + unread[k]; }, 0);
+      document.title = total ? '(' + total + ') ' + baseTitle : baseTitle;
+    }
+
+    function goTo(key) { $('cc-toast').hidden = true; openChat(); openChannel(key); }
+    function toast(title, body, key) {
+      const t = $('cc-toast'); t.textContent = ''; toastKey = key;
+      const b = document.createElement('b'); b.textContent = title; t.append(b, body); t.hidden = false;
+      clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.hidden = true; }, 6000);
+    }
+    $('cc-toast').onclick = function () { goTo(toastKey); };
+
+    function viewing(key) { return !$('cc-overlay').hidden && current === key && !document.hidden && document.hasFocus(); }
+    function notify(key, m) {
+      if (viewing(key)) return;
+      unread[key] = (unread[key] || 0) + 1; updateBadges();
+      const title = key.indexOf('dm:') === 0 ? String(m.name || 'Someone') : String(m.name || 'Someone') + ' in #' + key;
+      const body = String(m.text || '').slice(0, 120);
+      if ((document.hidden || !document.hasFocus()) && 'Notification' in window && Notification.permission === 'granted') {
+        try { const n = new Notification(title, { body: body, tag: key }); n.onclick = function () { window.focus(); goTo(key); n.close(); }; return; } catch (e) {}
+      }
+      toast(title, body, key);
+    }
+
+    function watch(key) {
+      if (watchers[key] || !db || state !== 'in') return;
+      let first = true;
+      watchers[key] = onSnapshot(query(collection(db, ...pathFor(key)), orderBy('ts', 'desc'), limit(1)), function (s) {
+        if (first) { first = false; return; }
+        s.docChanges().forEach(function (ch) { if (ch.type === 'added') { const m = ch.doc.data(); if (m.name !== nick) notify(key, m); } });
+      }, function () {});
+    }
+    function startWatch() { CHANNELS.forEach(function (c) { if (c.id) watch(c.id); }); }
+    function stopWatch() {
+      Object.keys(watchers).forEach(function (k) { watchers[k](); delete watchers[k]; });
+      Object.keys(unread).forEach(function (k) { delete unread[k]; });
+      updateBadges();
+    }
+    window.addEventListener('focus', function () { if (!$('cc-overlay').hidden && unread[current]) { unread[current] = 0; updateBadges(); } });
 
     function openChannel(c) {
       current = c;
       document.querySelectorAll('#cc-tabs button').forEach(function (b) { const on = b.dataset.c === c; b.classList.toggle('on', on); if (on) $('cc-chname').textContent = b.dataset.label; });
+      unread[c] = 0; updateBadges();
       stop();
       if (!db) { note('Chat isn’t connected right now.'); return; }
       if (state !== 'in') { note(state === 'loading' ? 'Checking sign-in…' : 'Sign in with an approved account to see the chat.'); return; }
@@ -812,7 +875,7 @@
 
     if (auth) {
       onAuthStateChanged(auth, async function (u) {
-        stop(); stopPeople(); reqOpen = false;
+        stop(); stopPeople(); stopWatch(); reqOpen = false;
         if (current.indexOf('dm:') === 0) current = 'announcements';
         if (!u) { state = 'out'; nick = ''; }
         else {
@@ -823,7 +886,7 @@
           } catch (e) { state = 'denied'; }
         }
         applyState();
-        if (state === 'in') startPeople(); else stopPeople();
+        if (state === 'in') { startPeople(); startWatch(); } else stopPeople();
         if (!$('cc-overlay').hidden) openChannel(current);
       });
     } else { state = 'out'; }
