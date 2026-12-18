@@ -315,9 +315,6 @@
     .cc-role-owner { background: #d99100; }
     .cc-role-coowner { background: #f26a2e; }
     .cc-role-mod { background: #2f9e6e; }
-    .cc-login { align-items: center; }
-    .cc-login span { flex: 1 1 200px; font-size: 14px; }
-    .cc-login button { height: 44px; border: 0; border-radius: 24px; background: var(--pink); color: #fff; font: inherit; font-weight: bold; padding: 0 20px; cursor: pointer; }
     .cc-m p { margin: 1px 0 0; font-size: 15px; line-height: 1.35; }
     .cc-hint { margin: auto; text-align: center; opacity: 0.7; }
     .cc-form { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 14px 14px; }
@@ -373,8 +370,8 @@
         <div class="cc-main">
           <div class="cc-chname" id="cc-chname"></div>
           <div class="cc-msgs" id="cc-msgs"></div>
-          <div class="cc-form cc-login" id="cc-login"><span id="cc-loginmsg">Checking sign-in…</span><button id="cc-signin" type="button">Sign in with Google</button></div>
-          <form class="cc-form" id="cc-send" hidden><input id="cc-text" maxlength="500" placeholder="Say something nice…" autocomplete="off" aria-label="Message"><button id="cc-go" type="submit" disabled>Send</button></form>
+          <form class="cc-form" id="cc-nickform" hidden><input id="cc-nick" maxlength="20" placeholder="Pick a nickname to chat" autocomplete="off" aria-label="Nickname"><input id="cc-code" type="password" maxlength="60" placeholder="Staff code (optional)" autocomplete="off" aria-label="Staff code"><button type="submit">Join</button></form>
+          <form class="cc-form" id="cc-send"><input id="cc-text" maxlength="500" placeholder="Say something nice…" autocomplete="off" aria-label="Message"><button id="cc-go" type="submit" disabled>Send</button></form>
         </div>
       </div>
     </section>
@@ -650,8 +647,8 @@
 
   <script type="module">
     import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import {getFirestore,collection,addDoc,query,orderBy,limit,onSnapshot,doc,getDoc} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-    import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import {getFirestore,collection,addDoc,query,orderBy,limit,onSnapshot,doc,getDoc,setDoc} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import {getAuth,signInAnonymously} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
     const FIREBASE_CONFIG = {
       apiKey: "AIzaSyCvBcPNBcW6JYVQ_kFEszo9L5NWZj-XYqk",
@@ -677,28 +674,42 @@
       { id: 'meeting', label: '# meeting' },
       { id: 'giveaways', label: '# giveaways 🎉' }
     ];
-    const ROLES = { owner: '👑 Owner', coowner: 'Co-Owner', mod: 'Mod', member: 'Member' };
-
-    let current = 'announcements', nick = '', myRole = 'member', state = 'loading';
-    let db = null, auth = null, unsub = null, lastSend = 0, lastMsgs = [], started = false;
+    let current = 'announcements', nick = '', db = null, unsub = null, lastSend = 0, lastMsgs = [], started = false;
     const $ = function (id) { return document.getElementById(id); };
+    try { nick = localStorage.getItem('chillchat-nick') || ''; } catch (e) {}
+    const ROLES = { owner: '👑 Owner', coowner: 'Co-Owner', mod: 'Mod', member: 'Member' };
+    let auth = null, uid = '', myRole = 'member';
     try { const app = initializeApp(FIREBASE_CONFIG); db = getFirestore(app); auth = getAuth(app); } catch (e) { db = null; }
+    const ready = (async function () {
+      if (!auth) return;
+      try {
+        uid = (await signInAnonymously(auth)).user.uid;
+        const s = await getDoc(doc(db, 'staff', uid));
+        if (s.exists() && ROLES[s.data().role]) myRole = s.data().role;
+        showMe();
+      } catch (e) {}
+    })();
+
+    async function claimRole(code) {
+      await ready;
+      if (!uid) return false;
+      for (const r of ['owner', 'coowner', 'mod']) {
+        try { await setDoc(doc(db, 'staff', uid), { role: r, code: code }); myRole = r; return true; } catch (e) {}
+      }
+      return false;
+    }
 
     function note(t) { const b = $('cc-msgs'); b.textContent = ''; const p = document.createElement('p'); p.className = 'cc-hint'; p.textContent = t; b.appendChild(p); }
 
-    function applyState() {
+    function showMe() {
       const me = $('cc-me'); me.textContent = '';
-      $('cc-login').hidden = state === 'in'; $('cc-send').hidden = state !== 'in';
-      if (state === 'in') {
-        me.append(nick + ' ');
-        const rb = document.createElement('span'); rb.className = 'cc-role cc-role-' + myRole; rb.textContent = ROLES[myRole]; me.append(rb, ' · ');
-        const b = document.createElement('button'); b.type = 'button'; b.className = 'cc-nickbtn'; b.textContent = 'sign out';
-        b.onclick = function () { signOut(auth); }; me.appendChild(b);
-      }
-      $('cc-loginmsg').textContent = state === 'denied' ? 'That Google account isn’t on the approved list. Ask the owner to add you.'
-        : state === 'loading' ? 'Checking sign-in…' : 'Sign in with the Google account the owner approved.';
-      $('cc-signin').hidden = state === 'loading';
-      $('cc-signin').textContent = state === 'denied' ? 'Try another account' : 'Sign in with Google';
+      $('cc-nickform').hidden = !!nick; $('cc-send').hidden = !nick;
+      if (!nick) return;
+      me.append(nick + ' ');
+      const rb = document.createElement('span'); rb.className = 'cc-role cc-role-' + myRole; rb.textContent = ROLES[myRole]; me.append(rb, ' · ');
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'cc-nickbtn'; b.textContent = 'change';
+      b.onclick = function () { nick = ''; showMe(); $('cc-nick').focus(); };
+      me.appendChild(b);
     }
 
     function render(msgs) {
@@ -707,7 +718,7 @@
       box.textContent = '';
       if (!msgs.length) { note('No messages yet. Say hi!'); return; }
       msgs.forEach(function (m) {
-        const el = document.createElement('div'); el.className = 'cc-m' + (state === 'in' && m.name === nick ? ' mine' : '');
+        const el = document.createElement('div'); el.className = 'cc-m' + (m.name === nick ? ' mine' : '');
         const role = ROLES[m.role] ? m.role : 'member';
         const rb = document.createElement('span'); rb.className = 'cc-role cc-role-' + role; rb.textContent = ROLES[role];
         const b = document.createElement('b'); b.textContent = m.name || 'Someone';
@@ -718,14 +729,11 @@
       if (stick) box.scrollTop = box.scrollHeight;
     }
 
-    function stop() { if (unsub) { unsub(); unsub = null; } }
-
     function openChannel(c) {
       current = c;
       document.querySelectorAll('#cc-tabs button').forEach(function (b) { const on = b.dataset.c === c; b.classList.toggle('on', on); if (on) $('cc-chname').textContent = b.dataset.label; });
-      stop();
+      if (unsub) { unsub(); unsub = null; }
       if (!db) { note('Chat isn’t connected right now.'); return; }
-      if (state !== 'in') { note(state === 'loading' ? 'Checking sign-in…' : 'Sign in with an approved account to see the chat.'); return; }
       note('Loading messages…');
       const q = query(collection(db, 'channels', c, 'messages'), orderBy('ts', 'desc'), limit(100));
       unsub = onSnapshot(q, function (s) { render(s.docs.map(function (d) { return d.data(); }).reverse()); $('cc-msgs').scrollTop = $('cc-msgs').scrollHeight; },
@@ -739,49 +747,34 @@
     });
 
     function openChat() {
-      $('cc-overlay').hidden = false; applyState();
+      $('cc-overlay').hidden = false; showMe();
       if (!started) { started = true; openChannel(current); } else if (!unsub) openChannel(current);
-      if (state === 'in') setTimeout(function () { $('cc-text').focus(); }, 50);
+      setTimeout(function () { (nick ? $('cc-text') : $('cc-nick')).focus(); }, 50);
     }
-    function closeChat() { $('cc-overlay').hidden = true; stop(); }
+    function closeChat() { $('cc-overlay').hidden = true; if (unsub) { unsub(); unsub = null; } }
 
     window.addEventListener('openchat', openChat);
     $('cc-close').onclick = closeChat;
     $('cc-overlay').addEventListener('click', function (e) { if (e.target === $('cc-overlay')) closeChat(); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('cc-overlay').hidden) closeChat(); });
 
-    $('cc-signin').onclick = async function () {
-      if (!auth) return;
-      try {
-        if (state === 'denied') await signOut(auth);
-        const prov = new GoogleAuthProvider(); prov.setCustomParameters({ prompt: 'select_account' });
-        await signInWithPopup(auth, prov);
-      } catch (e) { $('cc-loginmsg').textContent = 'Sign-in didn’t finish (' + (e.code || 'error') + '). Try again.'; }
+    $('cc-nickform').onsubmit = async function (e) {
+      e.preventDefault(); const v = $('cc-nick').value.trim(); if (!v) return;
+      const code = $('cc-code').value.trim();
+      if (code) {
+        const ok = await claimRole(code); $('cc-code').value = '';
+        if (!ok) { $('cc-code').placeholder = 'Wrong code, try again'; return; }
+      }
+      nick = v; try { localStorage.setItem('chillchat-nick', nick); } catch (x) {}
+      showMe(); render(lastMsgs); $('cc-text').focus();
     };
-
-    if (auth) {
-      onAuthStateChanged(auth, async function (u) {
-        stop();
-        if (!u) { state = 'out'; nick = ''; myRole = 'member'; }
-        else {
-          try {
-            const s = await getDoc(doc(db, 'members', (u.email || '').toLowerCase()));
-            if (s.exists() && s.data().nickname) { nick = String(s.data().nickname); myRole = ROLES[s.data().role] ? s.data().role : 'member'; state = 'in'; }
-            else state = 'denied';
-          } catch (e) { state = 'denied'; }
-        }
-        applyState();
-        if (!$('cc-overlay').hidden) openChannel(current);
-      });
-    } else { state = 'out'; }
-    applyState();
-
     $('cc-text').oninput = function () { $('cc-go').disabled = !$('cc-text').value.trim(); };
     $('cc-send').onsubmit = async function (e) {
       e.preventDefault(); const v = $('cc-text').value.trim().slice(0, 500);
-      if (!v || !db || state !== 'in' || Date.now() - lastSend < 1500) return;
+      await ready;
+      if (!v || !db || !nick || !uid || Date.now() - lastSend < 1500) return;
       lastSend = Date.now(); $('cc-text').value = ''; $('cc-go').disabled = true;
-      try { await addDoc(collection(db, 'channels', current, 'messages'), { name: nick, text: v, ts: Date.now(), role: myRole }); }
+      try { await addDoc(collection(db, 'channels', current, 'messages'), { name: nick.slice(0, 20), text: v, ts: Date.now(), role: myRole, uid: uid }); }
       catch (err) { $('cc-text').value = v; $('cc-go').disabled = false; $('cc-text').placeholder = 'Couldn’t send. Check Firebase sign-in and rules.'; }
     };
   </script>
