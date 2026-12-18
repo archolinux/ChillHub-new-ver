@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ChillHub 3.2</title>
+  <title>Chill Hub</title>
   <link rel="icon" type="image/png" href="favicon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -659,8 +659,13 @@
 
   <script type="module">
     import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import {getFirestore,collection,addDoc,query,orderBy,limit,onSnapshot,doc,getDoc,setDoc} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import {getFirestore,collection,addDoc,query,orderBy,limit,onSnapshot,doc,getDoc,setDoc,deleteDoc} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
     import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import {getMessaging,getToken} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js";
+
+    /* ---- PUSH SETTINGS: fill these two in (see setup steps) ---- */
+    const VAPID_KEY = 'BP2n5ql6uSFsZbuGygIR3HOLBofjDX7W_KibSe-B55Zo-SjvdGlH7nsLrhAlH-hvo3eEhFrkQ7BlX1YLC84nqro';
+    const PUSH_WORKER_URL = 'https://PASTE-YOUR-WORKER-URL-HERE';
 
     const FIREBASE_CONFIG = {
       apiKey: "AIzaSyCvBcPNBcW6JYVQ_kFEszo9L5NWZj-XYqk",
@@ -699,9 +704,39 @@
     ];
 
     let current = 'announcements', nick = '', state = 'loading', reqOpen = false;
-    let db = null, auth = null, unsub = null, lastSend = 0, lastMsgs = [], started = false;
+    let db = null, auth = null, app = null, unsub = null, lastSend = 0, lastMsgs = [], started = false;
+    let pushOn = false, myToken = '';
     const $ = function (id) { return document.getElementById(id); };
-    try { const app = initializeApp(FIREBASE_CONFIG); db = getFirestore(app); auth = getAuth(app); } catch (e) { db = null; }
+    try { app = initializeApp(FIREBASE_CONFIG); db = getFirestore(app); auth = getAuth(app); } catch (e) { db = null; }
+
+    /* ---------- push notifications (work even when the site is closed) ---------- */
+    async function enablePush(userClicked) {
+      try {
+        if (!app || state !== 'in' || !('serviceWorker' in navigator) || !('Notification' in window)) return;
+        if (Notification.permission === 'default' && userClicked) await Notification.requestPermission();
+        if (Notification.permission !== 'granted') return;
+        if (VAPID_KEY.indexOf('PASTE') === 0) return;
+        const reg = await navigator.serviceWorker.register('firebase-messaging-sw.js');
+        await navigator.serviceWorker.ready;
+        const token = await getToken(getMessaging(app), { vapidKey: VAPID_KEY, serviceWorkerRegistration: reg });
+        if (!token) return;
+        myToken = token;
+        await setDoc(doc(db, 'tokens', token), { nick: nick, ts: Date.now() });
+        pushOn = true;
+      } catch (e) { console.log('push setup failed', e); }
+    }
+    async function removePush() {
+      try { if (myToken) await deleteDoc(doc(db, 'tokens', myToken)); } catch (e) {}
+      pushOn = false; myToken = '';
+    }
+    async function pingWorker(channel, text) {
+      try {
+        const u = auth && auth.currentUser;
+        if (!u || PUSH_WORKER_URL.indexOf('PASTE') !== -1) return;
+        const t = await u.getIdToken();
+        fetch(PUSH_WORKER_URL, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + t }, body: JSON.stringify({ channel: channel, text: text }) }).catch(function () {});
+      } catch (e) {}
+    }
 
     function note(t) { const b = $('cc-msgs'); b.textContent = ''; const p = document.createElement('p'); p.className = 'cc-hint'; p.textContent = t; b.appendChild(p); }
     function link(label, fn) { const b = document.createElement('button'); b.type = 'button'; b.className = 'cc-nickbtn'; b.textContent = label; b.onclick = fn; return b; }
@@ -714,7 +749,7 @@
       if (state === 'in') {
         me.append(nick + ' · ');
         me.append(link('request new name', function () { reqOpen = !reqOpen; applyState(); if (reqOpen) $('cc-reqname').focus(); }), ' · ');
-        me.append(link('sign out', function () { signOut(auth); }));
+        me.append(link('sign out', function () { removePush().then(function () { signOut(auth); }); }));
       }
       $('cc-loginmsg').textContent = state === 'denied' ? 'That Google account isn’t approved yet. Ask for a nickname below and the owner will review it.'
         : state === 'loading' ? 'Checking sign-in…' : 'Sign in with your Google account to chat.';
@@ -775,7 +810,7 @@
     let toastTimer = null, toastKey = '';
 
     function updateBell() { $('cc-bell').hidden = !('Notification' in window) || Notification.permission !== 'default'; }
-    $('cc-bell').onclick = async function () { try { await Notification.requestPermission(); } catch (e) {} updateBell(); };
+    $('cc-bell').onclick = async function () { try { await Notification.requestPermission(); } catch (e) {} updateBell(); enablePush(true); };
 
     function updateBadges() {
       document.querySelectorAll('#cc-tabs button').forEach(function (b) {
@@ -801,7 +836,7 @@
       unread[key] = (unread[key] || 0) + 1; updateBadges();
       const title = key.indexOf('dm:') === 0 ? String(m.name || 'Someone') : String(m.name || 'Someone') + ' in #' + key;
       const body = String(m.text || '').slice(0, 120);
-      if ((document.hidden || !document.hasFocus()) && 'Notification' in window && Notification.permission === 'granted') {
+      if (!pushOn && (document.hidden || !document.hasFocus()) && 'Notification' in window && Notification.permission === 'granted') {
         try { const n = new Notification(title, { body: body, tag: key }); n.onclick = function () { window.focus(); goTo(key); n.close(); }; return; } catch (e) {}
       }
       toast(title, body, key);
@@ -886,7 +921,7 @@
           } catch (e) { state = 'denied'; }
         }
         applyState();
-        if (state === 'in') { startPeople(); startWatch(); } else stopPeople();
+        if (state === 'in') { startPeople(); startWatch(); enablePush(false); } else stopPeople();
         if (!$('cc-overlay').hidden) openChannel(current);
       });
     } else { state = 'out'; }
@@ -897,7 +932,7 @@
       e.preventDefault(); const v = $('cc-text').value.trim().slice(0, 500);
       if (!v || !db || state !== 'in' || Date.now() - lastSend < 1500) return;
       lastSend = Date.now(); $('cc-text').value = ''; $('cc-go').disabled = true;
-      try { await addDoc(collection(db, ...pathFor(current)), { name: nick, text: v, ts: Date.now() }); }
+      try { const ch = current; await addDoc(collection(db, ...pathFor(ch)), { name: nick, text: v, ts: Date.now() }); pingWorker(ch, v); }
       catch (err) { $('cc-text').value = v; $('cc-go').disabled = false; $('cc-text').placeholder = 'Couldn’t send. Check Firebase sign-in and rules.'; }
     };
   </script>
