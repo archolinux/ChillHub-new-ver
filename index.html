@@ -730,6 +730,32 @@
 
     function stop() { if (unsub) { unsub(); unsub = null; } }
 
+    function pathFor(c) {
+      if (c.indexOf('dm:') === 0) return ['dms', [nick, c.slice(3)].sort().join('__'), 'messages'];
+      return ['channels', c, 'messages'];
+    }
+
+    let peopleUnsub = null;
+    function renderPeople(names) {
+      document.querySelectorAll('.cc-dmitem').forEach(function (n) { n.remove(); });
+      if (!names.length) return;
+      const cat = document.createElement('div'); cat.className = 'cc-cat cc-dmitem'; cat.textContent = 'Direct Messages'; $('cc-tabs').appendChild(cat);
+      names.forEach(function (n) {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'cc-dmitem' + (current === 'dm:' + n ? ' on' : '');
+        b.dataset.c = 'dm:' + n; b.dataset.label = '💬 ' + n; b.textContent = '💬 ' + n;
+        b.onclick = function () { openChannel('dm:' + n); }; $('cc-tabs').appendChild(b);
+      });
+    }
+    function stopPeople() { if (peopleUnsub) { peopleUnsub(); peopleUnsub = null; } renderPeople([]); }
+    function startPeople() {
+      stopPeople();
+      if (!db || state !== 'in') return;
+      setDoc(doc(db, 'people', nick), { ts: Date.now() }).catch(function () {});
+      peopleUnsub = onSnapshot(collection(db, 'people'), function (s) {
+        renderPeople(s.docs.map(function (d) { return d.id; }).filter(function (n) { return n !== nick; }).sort(function (a, b) { return a.toLowerCase() < b.toLowerCase() ? -1 : 1; }));
+      }, function () {});
+    }
+
     function openChannel(c) {
       current = c;
       document.querySelectorAll('#cc-tabs button').forEach(function (b) { const on = b.dataset.c === c; b.classList.toggle('on', on); if (on) $('cc-chname').textContent = b.dataset.label; });
@@ -737,7 +763,7 @@
       if (!db) { note('Chat isn’t connected right now.'); return; }
       if (state !== 'in') { note(state === 'loading' ? 'Checking sign-in…' : 'Sign in with an approved account to see the chat.'); return; }
       note('Loading messages…');
-      const q = query(collection(db, 'channels', c, 'messages'), orderBy('ts', 'desc'), limit(100));
+      const q = query(collection(db, ...pathFor(c)), orderBy('ts', 'desc'), limit(100));
       unsub = onSnapshot(q, function (s) { render(s.docs.map(function (d) { return d.data(); }).reverse()); $('cc-msgs').scrollTop = $('cc-msgs').scrollHeight; },
         function (e) { note('Couldn’t load messages (' + (e.code || 'error') + ').'); });
     }
@@ -781,7 +807,8 @@
 
     if (auth) {
       onAuthStateChanged(auth, async function (u) {
-        stop(); reqOpen = false;
+        stop(); stopPeople(); reqOpen = false;
+        if (current.indexOf('dm:') === 0) current = 'announcements';
         if (!u) { state = 'out'; nick = ''; }
         else {
           try {
@@ -791,6 +818,7 @@
           } catch (e) { state = 'denied'; }
         }
         applyState();
+        if (state === 'in') startPeople();
         if (!$('cc-overlay').hidden) openChannel(current);
       });
     } else { state = 'out'; }
@@ -801,7 +829,7 @@
       e.preventDefault(); const v = $('cc-text').value.trim().slice(0, 500);
       if (!v || !db || state !== 'in' || Date.now() - lastSend < 1500) return;
       lastSend = Date.now(); $('cc-text').value = ''; $('cc-go').disabled = true;
-      try { await addDoc(collection(db, 'channels', current, 'messages'), { name: nick, text: v, ts: Date.now() }); }
+      try { await addDoc(collection(db, ...pathFor(current)), { name: nick, text: v, ts: Date.now() }); }
       catch (err) { $('cc-text').value = v; $('cc-go').disabled = false; $('cc-text').placeholder = 'Couldn’t send. Check Firebase sign-in and rules.'; }
     };
   </script>
