@@ -318,6 +318,7 @@
     .cc-login { align-items: center; }
     .cc-login span { flex: 1 1 200px; font-size: 14px; }
     .cc-login button { height: 44px; border: 0; border-radius: 24px; background: var(--pink); color: #fff; font: inherit; font-weight: bold; padding: 0 20px; cursor: pointer; }
+    .cc-dmhint { margin: 2px 12px; font-size: 13px; opacity: 0.65; }
     .cc-m p { margin: 1px 0 0; font-size: 15px; line-height: 1.35; }
     .cc-hint { margin: auto; text-align: center; opacity: 0.7; }
     .cc-form { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 14px 14px; }
@@ -738,8 +739,12 @@
     let peopleUnsub = null;
     function renderPeople(names) {
       document.querySelectorAll('.cc-dmitem').forEach(function (n) { n.remove(); });
-      if (!names.length) return;
+      if (state !== 'in') return;
       const cat = document.createElement('div'); cat.className = 'cc-cat cc-dmitem'; cat.textContent = 'Direct Messages'; $('cc-tabs').appendChild(cat);
+      if (typeof names === 'string' || !names.length) {
+        const hint = document.createElement('div'); hint.className = 'cc-dmitem cc-dmhint';
+        hint.textContent = typeof names === 'string' ? names : 'Nobody else has signed in yet.'; $('cc-tabs').appendChild(hint); return;
+      }
       names.forEach(function (n) {
         const b = document.createElement('button'); b.type = 'button'; b.className = 'cc-dmitem' + (current === 'dm:' + n ? ' on' : '');
         b.dataset.c = 'dm:' + n; b.dataset.label = '💬 ' + n; b.textContent = '💬 ' + n;
@@ -753,7 +758,7 @@
       setDoc(doc(db, 'people', nick), { ts: Date.now() }).catch(function () {});
       peopleUnsub = onSnapshot(collection(db, 'people'), function (s) {
         renderPeople(s.docs.map(function (d) { return d.id; }).filter(function (n) { return n !== nick; }).sort(function (a, b) { return a.toLowerCase() < b.toLowerCase() ? -1 : 1; }));
-      }, function () {});
+      }, function (e) { renderPeople('Couldn’t load people (' + (e.code || 'error') + ').'); });
     }
 
     function openChannel(c) {
@@ -818,7 +823,7 @@
           } catch (e) { state = 'denied'; }
         }
         applyState();
-        if (state === 'in') startPeople();
+        if (state === 'in') startPeople(); else stopPeople();
         if (!$('cc-overlay').hidden) openChannel(current);
       });
     } else { state = 'out'; }
