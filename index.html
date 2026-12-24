@@ -393,7 +393,7 @@
 
   <div class="cc-overlay" id="cc-overlay" hidden>
     <section class="cc-panel" role="dialog" aria-label="The MAFIOSO">
-      <header class="cc-head"><strong>The MAFIOSO</strong><span id="cc-me"></span><button class="cc-bell" id="cc-bell" type="button" hidden>🔔 Turn on notifications</button><button class="cc-bell" id="cc-adminbtn" type="button" hidden>🛡 Admin</button><button class="cc-x" id="cc-close" type="button" aria-label="Close chat">✕</button></header>
+      <header class="cc-head"><strong>The MAFIOSO</strong><span id="cc-me"></span><button class="cc-bell" id="cc-bell" type="button" hidden>🔔 Turn on notifications</button><button class="cc-bell" id="cc-adminbtn" type="button" hidden>🛡 Admin</button><button class="cc-bell" id="cc-lockbtn" type="button" hidden>🔒 Lock</button><button class="cc-bell" id="cc-slowbtn" type="button" hidden>🐢 Slow</button><button class="cc-x" id="cc-close" type="button" aria-label="Close chat">✕</button></header>
       <div class="cc-adminview" id="cc-adminview" hidden></div>
       <div class="cc-body">
         <nav class="cc-tabs" id="cc-tabs" aria-label="Channels"></nav>
@@ -728,18 +728,22 @@
 
     function applyState() {
       updateBell(); $('cc-adminbtn').hidden = !(state === 'in' && isAdmin);
+      const chan = current.indexOf('dm:') !== 0, lk = chan && !!lockedSet[current], on = document.querySelector('#cc-tabs button.on');
+      $('cc-slowbtn').hidden = !(state === 'in' && isAdmin && chan); $('cc-lockbtn').hidden = !(state === 'in' && isAdmin && chan); $('cc-lockbtn').textContent = lk ? '🔓 Unlock' : '🔒 Lock';
+      const sl = chan ? Number(slowMap[current]) || 0 : 0;
+      if (on) $('cc-chname').textContent = on.dataset.label + (lk ? ' 🔒 admins only' : '') + (sl ? ' 🐢 ' + sl + 's' : '') + (isMuted() ? ' 🔇 you’re muted' : '');
       const me = $('cc-me'); me.textContent = '';
-      $('cc-login').hidden = state === 'in'; $('cc-send').hidden = state !== 'in';
+      $('cc-login').hidden = state === 'in'; $('cc-send').hidden = state !== 'in' || isLocked() || isMuted();
       $('cc-req').hidden = !(state === 'denied' || (state === 'in' && reqOpen));
       if (state === 'in') {
         me.append(nick + ' · ');
         me.append(link('request new name', function () { reqOpen = !reqOpen; applyState(); if (reqOpen) $('cc-reqname').focus(); }), ' · ');
         me.append(link('sign out', function () { signOut(auth); }));
       }
-      $('cc-loginmsg').textContent = state === 'denied' ? 'That Google account isn’t approved yet. Ask for a nickname below and the owner will review it.'
+      $('cc-loginmsg').textContent = state === 'banned' ? 'You’ve been banned from this chat. Ask an admin.' : state === 'denied' ? 'That Google account isn’t approved yet. Ask for a nickname below and the owner will review it.'
         : state === 'loading' ? 'Checking sign-in…' : 'Sign in with your Google account to chat.';
       $('cc-signin').hidden = state === 'loading';
-      $('cc-signin').textContent = state === 'denied' ? 'Try another account' : 'Sign in with Google';
+      $('cc-signin').textContent = (state === 'denied' || state === 'banned') ? 'Try another account' : 'Sign in with Google';
     }
 
     function render(msgs) {
@@ -753,10 +757,12 @@
         const t = document.createElement('time'); t.textContent = new Date(m.ts || 0).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + (m.edited ? ' (edited)' : '');
         el.append(b, t);
         const own = m.id && m.uid && m.uid === myUid;
-        if (own || (isAdmin && m.id)) {
+        if (m.id && state === 'in') {
           const act = document.createElement('span'); act.className = 'cc-act';
           if (own && m.text) act.append(actBtn('✏️', function () { editMsg(m); }));
-          act.append(actBtn('🗑', function () { delMsg(m); })); el.append(act);
+          if (own || isAdmin) act.append(actBtn('🗑', function () { delMsg(m); }));
+          if (!own) act.append(actBtn('🚩', function () { reportMsg(m); }));
+          el.append(act);
         }
         if (m.text) { const p = document.createElement('p'); richText(p, String(m.text)); el.append(p); }
         if (typeof m.img === 'string' && /^data:image\/(jpeg|png|gif|webp);base64,/.test(m.img)) {
@@ -860,7 +866,7 @@
     }
     window.addEventListener('focus', function () { if (!$('cc-overlay').hidden && unread[current]) { unread[current] = 0; updateBadges(); } });
 
-    let myUid = '', isAdmin = false, knownNames = [], adminUnsubs = [];
+    let filterWords = [], slowMap = {}, muteUntil = 0, lastCh = {}, setUnsubs = [], lockedSet = {}, lockedUnsub = null, myUid = '', isAdmin = false, knownNames = [], adminUnsubs = [];
     function esc(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
     function actBtn(label, fn) { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.onclick = fn; return b; }
     function richText(p, text) {
@@ -880,7 +886,7 @@
     }
     function delMsg(m) {
       if (!confirm('Delete this message?')) return;
-      deleteDoc(doc(db, ...pathFor(current), m.id)).catch(function () { toast('Couldn’t delete', 'Try again.', ''); });
+      deleteDoc(doc(db, ...pathFor(current), m.id)).then(function () { if (isAdmin && m.uid !== myUid) modLog('deleted message', String(m.name) + ': ' + String(m.text || '[photo]').slice(0, 60)); }).catch(function () { toast('Couldn’t delete', 'Try again.', ''); });
     }
     function toData(f) {
       return new Promise(function (res, rej) {
@@ -912,42 +918,94 @@
       } catch (e) { toast('Photo didn’t send', String(e.message || e.code || 'Try a smaller picture.'), ''); }
     };
 
+    function isLocked() { return current.indexOf('dm:') !== 0 && !!lockedSet[current] && !isAdmin; }
+    function isMuted() { return Date.now() < muteUntil; }
+    function modLog(a, t) { if (isAdmin) addDoc(collection(db, 'modlog'), { by: nick, action: a, target: String(t).slice(0, 120), ts: Date.now() }).catch(function () {}); }
+    function reportMsg(m) {
+      if (!confirm('Report this message to the admins?')) return;
+      addDoc(collection(db, 'reports'), { path: pathFor(current).concat([m.id]).join('/'), name: String(m.name || '').slice(0, 20), text: String(m.text || '[photo]').slice(0, 200), by: nick, ts: Date.now() })
+        .then(function () { toast('Reported', 'Thanks. The admins will take a look.', ''); }).catch(function () { toast('Couldn’t report', 'Try again.', ''); });
+    }
+    function stopLocked() { setUnsubs.forEach(function (u) { u(); }); setUnsubs = []; lockedSet = {}; filterWords = []; slowMap = {}; muteUntil = 0; }
+    function startLocked() {
+      stopLocked(); if (!db || state !== 'in') return;
+      const em = (auth.currentUser.email || '').toLowerCase(), q = function () {};
+      setUnsubs.push(onSnapshot(collection(db, 'locked'), function (s) { lockedSet = {}; s.docs.forEach(function (d) { lockedSet[d.id] = true; }); applyState(); }, q));
+      setUnsubs.push(onSnapshot(doc(db, 'settings', 'filter'), function (s) { filterWords = s.exists() && Array.isArray(s.data().words) ? s.data().words.map(function (w) { return String(w).toLowerCase(); }).filter(Boolean) : []; }, q));
+      setUnsubs.push(onSnapshot(doc(db, 'settings', 'slow'), function (s) { slowMap = s.exists() ? s.data() : {}; applyState(); }, q));
+      setUnsubs.push(onSnapshot(doc(db, 'mutes', em), function (s) { muteUntil = s.exists() ? Number(s.data().until) || 0 : 0; applyState(); if (muteUntil > Date.now()) setTimeout(applyState, muteUntil - Date.now() + 500); }, q));
+    }
+    $('cc-lockbtn').onclick = function () {
+      const was = !!lockedSet[current];
+      (was ? deleteDoc(doc(db, 'locked', current)) : setDoc(doc(db, 'locked', current), { ts: Date.now() }))
+        .then(function () { modLog(was ? 'unlocked channel' : 'locked channel', '#' + current); }).catch(function () { toast('Couldn’t change the lock', 'Try again.', ''); });
+    };
+    $('cc-slowbtn').onclick = function () {
+      const t = prompt('Slow mode for #' + current + ': seconds between messages (0 = off)', String(Number(slowMap[current]) || 0)); if (t === null) return;
+      const n = Math.max(0, Math.min(3600, Math.floor(Number(t) || 0)));
+      setDoc(doc(db, 'settings', 'slow'), { [current]: n }, { merge: true }).then(function () { modLog(n ? 'set slow mode' : 'turned off slow mode', '#' + current + (n ? ' ' + n + 's' : '')); });
+    };
     function stopAdmin() { adminUnsubs.forEach(function (u) { u(); }); adminUnsubs = []; }
     function arow(parts) { const d = document.createElement('div'); d.className = 'cc-arow'; d.append(...parts); return d; }
     function adminView(on) {
       $('cc-adminview').hidden = !on; document.querySelector('.cc-body').hidden = on; stopAdmin();
       if (!on || !isAdmin) return;
       const v = $('cc-adminview'); v.textContent = '';
-      const h1 = document.createElement('h3'); h1.textContent = 'Requests';
-      const h2 = document.createElement('h3'); h2.textContent = 'Members';
-      const reqs = document.createElement('div'), mems = document.createElement('div');
-      const form = document.createElement('form'); form.className = 'cc-arow';
-      const em = document.createElement('input'); em.placeholder = 'Google email'; const nn = document.createElement('input'); nn.placeholder = 'Nickname'; nn.maxLength = 20;
-      const add = document.createElement('button'); add.textContent = 'Add member';
-      form.append(em, nn, add);
-      form.onsubmit = function (e) { e.preventDefault(); const a = em.value.trim().toLowerCase(), n = nn.value.trim(); if (!a || !n) return; setDoc(doc(db, 'members', a), { nickname: n }).then(function () { em.value = ''; nn.value = ''; }); };
-      v.append(actBtn('← Back to chat', function () { adminView(false); }), h1, reqs, h2, form, mems);
+      const H = function (t) { const e = document.createElement('h3'); e.textContent = t; return e; };
+      const D = function () { return document.createElement('div'); };
+      const reqs = D(), reps = D(), mems = D(), logs = D(), none = function () {};
+      let memDocs = [], mutes = {}, bans = {};
+      const em = document.createElement('input'), nn = document.createElement('input'), ta = document.createElement('input'), form = document.createElement('form');
+      em.placeholder = 'Google email'; nn.placeholder = 'Nickname'; nn.maxLength = 20; ta.placeholder = 'banned words, separated by commas'; form.className = 'cc-arow';
+      const addb = document.createElement('button'); addb.textContent = 'Add member'; form.append(em, nn, addb);
+      form.onsubmit = function (e) { e.preventDefault(); const a = em.value.trim().toLowerCase(), n = nn.value.trim(); if (!a || !n) return; setDoc(doc(db, 'members', a), { nickname: n }).then(function () { modLog('added member', a + ' as ' + n); em.value = ''; nn.value = ''; }); };
+      const fr = arow([ta, actBtn('Save filter', function () {
+        const words = ta.value.split(',').map(function (w) { return w.trim().toLowerCase(); }).filter(Boolean);
+        setDoc(doc(db, 'settings', 'filter'), { words: words }).then(function () { modLog('updated word filter', words.length + ' words'); });
+      })]);
+      v.append(actBtn('← Back to chat', function () { adminView(false); }), H('Requests'), reqs, H('Reports'), reps, H('Members'), form, mems, H('Word filter'), fr, H('Mod log'), logs);
+      const when = function (t) { return new Date(t || 0).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); };
+      function drawMembers() {
+        mems.textContent = '';
+        memDocs.slice().sort(function (a, b) { return a.n.toLowerCase() < b.n.toLowerCase() ? -1 : 1; }).forEach(function (m) {
+          const muted = (mutes[m.id] || 0) > Date.now();
+          mems.append(arow([m.n + ' (' + m.id + ')' + (bans[m.id] ? ' 🚫 banned' : '') + (muted ? ' 🔇 muted' : ''),
+            actBtn('Rename', function () { const t = prompt('New nickname for ' + m.id, m.n); if (t && t.trim()) setDoc(doc(db, 'members', m.id), { nickname: t.trim().slice(0, 20) }).then(function () { modLog('renamed', m.n + ' to ' + t.trim()); }); }),
+            muted ? actBtn('Unmute', function () { deleteDoc(doc(db, 'mutes', m.id)).then(function () { modLog('unmuted', m.n); }); })
+                  : actBtn('Mute', function () { const n = Number(prompt('Mute ' + m.n + ' for how many minutes?', '10')); if (n > 0) setDoc(doc(db, 'mutes', m.id), { until: Date.now() + n * 60000 }).then(function () { modLog('muted', m.n + ' for ' + n + ' min'); }); }),
+            bans[m.id] ? actBtn('Unban', function () { deleteDoc(doc(db, 'bans', m.id)).then(function () { modLog('unbanned', m.n); }); })
+                       : actBtn('Ban', function () { if (confirm('Ban ' + m.n + ' from the chat?')) setDoc(doc(db, 'bans', m.id), { ts: Date.now() }).then(function () { modLog('banned', m.n); }); }),
+            actBtn('Remove', function () { if (confirm('Remove ' + m.id + ' from the member list?')) deleteDoc(doc(db, 'members', m.id)).then(function () { modLog('removed member', m.n); }); })]));
+        });
+      }
+      const fail = function (el) { return function () { el.textContent = 'Couldn’t load.'; }; };
+      adminUnsubs.push(onSnapshot(doc(db, 'settings', 'filter'), function (s) { if (document.activeElement !== ta) ta.value = s.exists() && Array.isArray(s.data().words) ? s.data().words.join(', ') : ''; }, none));
       adminUnsubs.push(onSnapshot(collection(db, 'requests'), function (s) {
         reqs.textContent = ''; if (!s.size) { reqs.append('No requests.'); return; }
         s.docs.forEach(function (d) { const r = d.data(); reqs.append(arow([d.id + ' → ' + r.nickname,
-          actBtn('Approve', async function () { await setDoc(doc(db, 'members', d.id), { nickname: String(r.nickname).slice(0, 20) }); await deleteDoc(doc(db, 'requests', d.id)); }),
-          actBtn('Reject', function () { deleteDoc(doc(db, 'requests', d.id)); })])); });
-      }, function () { reqs.textContent = 'Couldn’t load requests.'; }));
-      adminUnsubs.push(onSnapshot(collection(db, 'members'), function (s) {
-        mems.textContent = '';
-        s.docs.map(function (d) { return { id: d.id, n: String(d.data().nickname) }; }).sort(function (a, b) { return a.n.toLowerCase() < b.n.toLowerCase() ? -1 : 1; }).forEach(function (m) {
-          mems.append(arow([m.n + ' (' + m.id + ')',
-            actBtn('Rename', function () { const t = prompt('New nickname for ' + m.id, m.n); if (t && t.trim()) setDoc(doc(db, 'members', m.id), { nickname: t.trim().slice(0, 20) }); }),
-            actBtn('Remove', function () { if (confirm('Remove ' + m.id + '?')) deleteDoc(doc(db, 'members', m.id)); })]));
-        });
-      }, function () { mems.textContent = 'Couldn’t load members.'; }));
+          actBtn('Approve', async function () { await setDoc(doc(db, 'members', d.id), { nickname: String(r.nickname).slice(0, 20) }); await deleteDoc(doc(db, 'requests', d.id)); modLog('approved', d.id + ' as ' + r.nickname); }),
+          actBtn('Reject', function () { deleteDoc(doc(db, 'requests', d.id)); modLog('rejected request', d.id); })])); });
+      }, fail(reqs)));
+      adminUnsubs.push(onSnapshot(collection(db, 'reports'), function (s) {
+        reps.textContent = ''; if (!s.size) { reps.append('No reports.'); return; }
+        s.docs.forEach(function (d) { const r = d.data(); reps.append(arow([r.by + ' reported ' + r.name + ': “' + r.text + '”',
+          actBtn('Delete message', function () { deleteDoc(doc(db, ...String(r.path).split('/'))).catch(none).then(function () { modLog('deleted reported message', r.name + ': ' + String(r.text).slice(0, 50)); deleteDoc(doc(db, 'reports', d.id)); }); }),
+          actBtn('Dismiss', function () { deleteDoc(doc(db, 'reports', d.id)); modLog('dismissed report', r.name); })])); });
+      }, fail(reps)));
+      adminUnsubs.push(onSnapshot(collection(db, 'members'), function (s) { memDocs = s.docs.map(function (d) { return { id: d.id, n: String(d.data().nickname) }; }); drawMembers(); }, fail(mems)));
+      adminUnsubs.push(onSnapshot(collection(db, 'mutes'), function (s) { mutes = {}; s.docs.forEach(function (d) { mutes[d.id] = Number(d.data().until) || 0; }); drawMembers(); }, none));
+      adminUnsubs.push(onSnapshot(collection(db, 'bans'), function (s) { bans = {}; s.docs.forEach(function (d) { bans[d.id] = true; }); drawMembers(); }, none));
+      adminUnsubs.push(onSnapshot(query(collection(db, 'modlog'), orderBy('ts', 'desc'), limit(30)), function (s) {
+        logs.textContent = ''; if (!s.size) { logs.append('Nothing logged yet.'); return; }
+        s.docs.forEach(function (d) { const l = d.data(); logs.append(arow([when(l.ts) + ' — ' + l.by + ': ' + l.action + (l.target ? ' (' + l.target + ')' : '')])); });
+      }, fail(logs)));
     }
     $('cc-adminbtn').onclick = function () { adminView(true); };
 
     function openChannel(c) {
       current = c;
       document.querySelectorAll('#cc-tabs button').forEach(function (b) { const on = b.dataset.c === c; b.classList.toggle('on', on); if (on) $('cc-chname').textContent = b.dataset.label; });
-      unread[c] = 0; updateBadges();
+      unread[c] = 0; updateBadges(); applyState();
       stop();
       if (!db) { note('Chat isn’t connected right now.'); return; }
       if (state !== 'in') { note(state === 'loading' ? 'Checking sign-in…' : 'Sign in with an approved account to see the chat.'); return; }
@@ -978,7 +1036,7 @@
     $('cc-signin').onclick = async function () {
       if (!auth) return;
       try {
-        if (state === 'denied') await signOut(auth);
+        if (state === 'denied' || state === 'banned') await signOut(auth);
         const prov = new GoogleAuthProvider(); prov.setCustomParameters({ prompt: 'select_account' });
         await signInWithPopup(auth, prov);
       } catch (e) { $('cc-loginmsg').textContent = 'Sign-in didn’t finish (' + (e.code || 'error') + '). Try again.'; }
@@ -996,18 +1054,19 @@
 
     if (auth) {
       onAuthStateChanged(auth, async function (u) {
-        stop(); stopPeople(); stopWatch(); adminView(false); reqOpen = false; myUid = u ? u.uid : ''; isAdmin = false;
+        stop(); stopPeople(); stopWatch(); stopLocked(); adminView(false); reqOpen = false; myUid = u ? u.uid : ''; isAdmin = false;
         if (current.indexOf('dm:') === 0) current = 'announcements';
         if (!u) { state = 'out'; nick = ''; }
         else {
           try {
             const s = await getDoc(doc(db, 'members', (u.email || '').toLowerCase()));
-            if (s.exists() && s.data().nickname) { nick = String(s.data().nickname); state = 'in'; try { isAdmin = (await getDoc(doc(db, 'admins', (u.email || '').toLowerCase()))).exists(); } catch (e2) {} }
+            if (s.exists() && s.data().nickname) { nick = String(s.data().nickname); state = 'in'; try { if ((await getDoc(doc(db, 'bans', (u.email || '').toLowerCase()))).exists()) state = 'banned'; } catch (e3) {}
+            try { isAdmin = (await getDoc(doc(db, 'admins', (u.email || '').toLowerCase()))).exists(); } catch (e2) {} }
             else state = 'denied';
           } catch (e) { state = 'denied'; }
         }
         applyState();
-        if (state === 'in') { startPeople(); startWatch(); } else stopPeople();
+        if (state === 'in') { startPeople(); startWatch(); startLocked(); } else stopPeople();
         if (!$('cc-overlay').hidden) openChannel(current);
       });
     } else { state = 'out'; }
@@ -1044,7 +1103,14 @@
     });
     $('cc-send').onsubmit = async function (e) {
       e.preventDefault(); const v = $('cc-text').value.trim().slice(0, 500);
-      if (!v || !db || state !== 'in' || Date.now() - lastSend < 1500) return;
+      if (!v || !db || state !== 'in' || isLocked() || isMuted() || Date.now() - lastSend < 1500) return;
+      if (!isAdmin) {
+        const lw = v.toLowerCase();
+        if (filterWords.some(function (w) { return lw.indexOf(w) >= 0; })) { toast('Message blocked', 'It has a word that isn’t allowed here.', ''); return; }
+        const sl = Number(slowMap[current]) || 0, wait = sl * 1000 - (Date.now() - (lastCh[current] || 0));
+        if (sl && wait > 0) { toast('Slow mode', 'Wait ' + Math.ceil(wait / 1000) + 's before posting again.', ''); return; }
+      }
+      lastCh[current] = Date.now();
       lastSend = Date.now(); $('cc-text').value = ''; $('cc-sugg').hidden = true; $('cc-go').disabled = true;
       try { await addDoc(collection(db, ...pathFor(current)), { name: nick, text: v, ts: Date.now(), uid: myUid }); }
       catch (err) { $('cc-text').value = v; $('cc-go').disabled = false; $('cc-text').placeholder = 'Couldn’t send. Check Firebase sign-in and rules.'; }
