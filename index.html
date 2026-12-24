@@ -339,6 +339,9 @@
     .cc-act { float: right; margin-left: 10px; opacity: 0; transition: opacity 0.15s; }
     .cc-m:hover .cc-act, .cc-m:focus-within .cc-act { opacity: 1; }
     .cc-act button { border: 0; background: none; cursor: pointer; font-size: 13px; padding: 0 3px; }
+    .cc-sugg { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 14px 0; }
+    .cc-sugg[hidden] { display: none; }
+    .cc-sugg button { border: 0; border-radius: 14px; background: rgba(255, 102, 196, 0.22); color: var(--text); font: inherit; font-size: 14px; padding: 4px 12px; cursor: pointer; }
     .cc-m p { margin: 1px 0 0; font-size: 15px; line-height: 1.35; }
     .cc-hint { margin: auto; text-align: center; opacity: 0.7; }
     .cc-form { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 14px 14px; }
@@ -399,6 +402,7 @@
           <div class="cc-msgs" id="cc-msgs"></div>
           <div class="cc-form cc-login" id="cc-login"><span id="cc-loginmsg">Checking sign-in…</span><button id="cc-signin" type="button">Sign in with Google</button></div>
           <form class="cc-form" id="cc-req" hidden><input id="cc-reqname" maxlength="20" placeholder="Nickname you want" autocomplete="off" aria-label="Nickname you want"><button type="submit">Send request</button></form>
+          <div class="cc-sugg" id="cc-sugg" hidden></div>
           <form class="cc-form" id="cc-send" hidden><button type="button" id="cc-attach" aria-label="Send a photo">📎</button><input type="file" id="cc-file" accept="image/*" hidden><input id="cc-text" maxlength="500" placeholder="Say something nice…" autocomplete="off" aria-label="Message"><button id="cc-go" type="submit" disabled>Send</button></form>
         </div>
       </div>
@@ -1009,11 +1013,39 @@
     } else { state = 'out'; }
     applyState();
 
-    $('cc-text').oninput = function () { $('cc-go').disabled = !$('cc-text').value.trim(); };
+    function suggestions() {
+      const el = $('cc-text'), before = el.value.slice(0, el.selectionStart), i = before.lastIndexOf('@');
+      if (i < 0 || (i > 0 && !/\s/.test(before[i - 1]))) return null;
+      const q = before.slice(i + 1).toLowerCase();
+      if (q.length > 20) return null;
+      const list = knownNames.filter(function (n) { return n && n !== nick && n.toLowerCase().indexOf(q) === 0 && n.toLowerCase() !== q; }).slice(0, 6);
+      return list.length ? { i: i, list: list } : null;
+    }
+    function pick(n, i) {
+      const el = $('cc-text'), after = el.value.slice(el.selectionStart), ins = el.value.slice(0, i) + '@' + n + ' ';
+      el.value = ins + after; el.focus(); el.setSelectionRange(ins.length, ins.length); updateSugg(); $('cc-go').disabled = !el.value.trim();
+    }
+    function updateSugg() {
+      const box = $('cc-sugg'), s = suggestions(); box.textContent = '';
+      if (!s) { box.hidden = true; return; }
+      s.list.forEach(function (n) {
+        const b = document.createElement('button'); b.type = 'button'; b.textContent = '@' + n;
+        b.onmousedown = function (e) { e.preventDefault(); pick(n, s.i); }; box.appendChild(b);
+      });
+      box.hidden = false;
+    }
+    $('cc-text').oninput = function () { $('cc-go').disabled = !$('cc-text').value.trim(); updateSugg(); };
+    $('cc-text').addEventListener('click', updateSugg);
+    $('cc-text').addEventListener('keyup', function (e) { if (e.key.indexOf('Arrow') === 0) updateSugg(); });
+    $('cc-text').addEventListener('keydown', function (e) {
+      const s = suggestions();
+      if (e.key === 'Tab' && s) { e.preventDefault(); pick(s.list[0], s.i); }
+      else if (e.key === 'Escape' && !$('cc-sugg').hidden) { e.stopPropagation(); $('cc-sugg').hidden = true; }
+    });
     $('cc-send').onsubmit = async function (e) {
       e.preventDefault(); const v = $('cc-text').value.trim().slice(0, 500);
       if (!v || !db || state !== 'in' || Date.now() - lastSend < 1500) return;
-      lastSend = Date.now(); $('cc-text').value = ''; $('cc-go').disabled = true;
+      lastSend = Date.now(); $('cc-text').value = ''; $('cc-sugg').hidden = true; $('cc-go').disabled = true;
       try { await addDoc(collection(db, ...pathFor(current)), { name: nick, text: v, ts: Date.now(), uid: myUid }); }
       catch (err) { $('cc-text').value = v; $('cc-go').disabled = false; $('cc-text').placeholder = 'Couldn’t send. Check Firebase sign-in and rules.'; }
     };
