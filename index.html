@@ -324,6 +324,7 @@
     .cc-toast { position: fixed; right: 16px; bottom: 16px; z-index: 30; max-width: min(320px, calc(100vw - 32px)); padding: 10px 14px; border: 3px solid var(--pink-soft); border-radius: 18px; background: var(--tile); color: var(--text); cursor: pointer; box-shadow: 0 6px 24px rgba(255, 102, 196, 0.4); overflow-wrap: anywhere; }
     .cc-toast[hidden] { display: none; }
     .cc-toast b { display: block; font-size: 13px; }
+    .cc-tilebadge { position: absolute; top: -6px; right: -6px; min-width: 22px; padding: 0 6px; border-radius: 11px; background: #ff3b6b; color: #fff; font-size: 13px; font-weight: bold; text-align: center; line-height: 22px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35); }
     .cc-m p { margin: 1px 0 0; font-size: 15px; line-height: 1.35; }
     .cc-hint { margin: auto; text-align: center; opacity: 0.7; }
     .cc-form { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 14px 14px; }
@@ -659,13 +660,8 @@
 
   <script type="module">
     import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import {getFirestore,collection,addDoc,query,orderBy,limit,onSnapshot,doc,getDoc,setDoc,deleteDoc} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import {getFirestore,collection,addDoc,query,orderBy,limit,onSnapshot,doc,getDoc,setDoc} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
     import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-    import {getMessaging,getToken} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js";
-
-    /* ---- PUSH SETTINGS: fill these two in (see setup steps) ---- */
-    const VAPID_KEY = 'BP2n5ql6uSFsZbuGygIR3HOLBofjDX7W_KibSe-B55Zo-SjvdGlH7nsLrhAlH-hvo3eEhFrkQ7BlX1YLC84nqro';
-    const PUSH_WORKER_URL = 'https://PASTE-YOUR-WORKER-URL-HERE';
 
     const FIREBASE_CONFIG = {
       apiKey: "AIzaSyCvBcPNBcW6JYVQ_kFEszo9L5NWZj-XYqk",
@@ -704,39 +700,9 @@
     ];
 
     let current = 'announcements', nick = '', state = 'loading', reqOpen = false;
-    let db = null, auth = null, app = null, unsub = null, lastSend = 0, lastMsgs = [], started = false;
-    let pushOn = false, myToken = '';
+    let db = null, auth = null, unsub = null, lastSend = 0, lastMsgs = [], started = false;
     const $ = function (id) { return document.getElementById(id); };
-    try { app = initializeApp(FIREBASE_CONFIG); db = getFirestore(app); auth = getAuth(app); } catch (e) { db = null; }
-
-    /* ---------- push notifications (work even when the site is closed) ---------- */
-    async function enablePush(userClicked) {
-      try {
-        if (!app || state !== 'in' || !('serviceWorker' in navigator) || !('Notification' in window)) return;
-        if (Notification.permission === 'default' && userClicked) await Notification.requestPermission();
-        if (Notification.permission !== 'granted') return;
-        if (VAPID_KEY.indexOf('PASTE') === 0) return;
-        const reg = await navigator.serviceWorker.register('firebase-messaging-sw.js');
-        await navigator.serviceWorker.ready;
-        const token = await getToken(getMessaging(app), { vapidKey: VAPID_KEY, serviceWorkerRegistration: reg });
-        if (!token) return;
-        myToken = token;
-        await setDoc(doc(db, 'tokens', token), { nick: nick, ts: Date.now() });
-        pushOn = true;
-      } catch (e) { console.log('push setup failed', e); }
-    }
-    async function removePush() {
-      try { if (myToken) await deleteDoc(doc(db, 'tokens', myToken)); } catch (e) {}
-      pushOn = false; myToken = '';
-    }
-    async function pingWorker(channel, text) {
-      try {
-        const u = auth && auth.currentUser;
-        if (!u || PUSH_WORKER_URL.indexOf('PASTE') !== -1) return;
-        const t = await u.getIdToken();
-        fetch(PUSH_WORKER_URL, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + t }, body: JSON.stringify({ channel: channel, text: text }) }).catch(function () {});
-      } catch (e) {}
-    }
+    try { const app = initializeApp(FIREBASE_CONFIG); db = getFirestore(app); auth = getAuth(app); } catch (e) { db = null; }
 
     function note(t) { const b = $('cc-msgs'); b.textContent = ''; const p = document.createElement('p'); p.className = 'cc-hint'; p.textContent = t; b.appendChild(p); }
     function link(label, fn) { const b = document.createElement('button'); b.type = 'button'; b.className = 'cc-nickbtn'; b.textContent = label; b.onclick = fn; return b; }
@@ -749,7 +715,7 @@
       if (state === 'in') {
         me.append(nick + ' · ');
         me.append(link('request new name', function () { reqOpen = !reqOpen; applyState(); if (reqOpen) $('cc-reqname').focus(); }), ' · ');
-        me.append(link('sign out', function () { removePush().then(function () { signOut(auth); }); }));
+        me.append(link('sign out', function () { signOut(auth); }));
       }
       $('cc-loginmsg').textContent = state === 'denied' ? 'That Google account isn’t approved yet. Ask for a nickname below and the owner will review it.'
         : state === 'loading' ? 'Checking sign-in…' : 'Sign in with your Google account to chat.';
@@ -810,7 +776,7 @@
     let toastTimer = null, toastKey = '';
 
     function updateBell() { $('cc-bell').hidden = !('Notification' in window) || Notification.permission !== 'default'; }
-    $('cc-bell').onclick = async function () { try { await Notification.requestPermission(); } catch (e) {} updateBell(); enablePush(true); };
+    $('cc-bell').onclick = async function () { try { await Notification.requestPermission(); } catch (e) {} updateBell(); };
 
     function updateBadges() {
       document.querySelectorAll('#cc-tabs button').forEach(function (b) {
@@ -820,6 +786,12 @@
       });
       const total = Object.keys(unread).reduce(function (a, k) { return a + unread[k]; }, 0);
       document.title = total ? '(' + total + ') ' + baseTitle : baseTitle;
+      const tile = document.querySelector('a.tile[href="#chat"]');
+      if (tile) {
+        let tb = tile.querySelector('.cc-tilebadge');
+        if (total && !tb) { tb = document.createElement('span'); tb.className = 'cc-tilebadge'; tile.appendChild(tb); }
+        if (tb) { if (total) tb.textContent = total > 99 ? '99+' : String(total); else tb.remove(); }
+      }
     }
 
     function goTo(key) { $('cc-toast').hidden = true; openChat(); openChannel(key); }
@@ -828,7 +800,7 @@
       const b = document.createElement('b'); b.textContent = title; t.append(b, body); t.hidden = false;
       clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.hidden = true; }, 6000);
     }
-    $('cc-toast').onclick = function () { goTo(toastKey); };
+    $('cc-toast').onclick = function () { if (toastKey) goTo(toastKey); else $('cc-toast').hidden = true; };
 
     function viewing(key) { return !$('cc-overlay').hidden && current === key && !document.hidden && document.hasFocus(); }
     function notify(key, m) {
@@ -836,7 +808,7 @@
       unread[key] = (unread[key] || 0) + 1; updateBadges();
       const title = key.indexOf('dm:') === 0 ? String(m.name || 'Someone') : String(m.name || 'Someone') + ' in #' + key;
       const body = String(m.text || '').slice(0, 120);
-      if (!pushOn && (document.hidden || !document.hasFocus()) && 'Notification' in window && Notification.permission === 'granted') {
+      if ((document.hidden || !document.hasFocus()) && 'Notification' in window && Notification.permission === 'granted') {
         try { const n = new Notification(title, { body: body, tag: key }); n.onclick = function () { window.focus(); goTo(key); n.close(); }; return; } catch (e) {}
       }
       toast(title, body, key);
@@ -848,7 +820,7 @@
       watchers[key] = onSnapshot(query(collection(db, ...pathFor(key)), orderBy('ts', 'desc'), limit(1)), function (s) {
         if (first) { first = false; return; }
         s.docChanges().forEach(function (ch) { if (ch.type === 'added') { const m = ch.doc.data(); if (m.name !== nick) notify(key, m); } });
-      }, function () {});
+      }, function (e) { delete watchers[key]; toast('Alerts off for ' + (key.indexOf('dm:') === 0 ? key.slice(3) : '#' + key), 'Couldn’t start (' + (e.code || 'error') + ')', ''); });
     }
     function startWatch() { CHANNELS.forEach(function (c) { if (c.id) watch(c.id); }); }
     function stopWatch() {
@@ -921,7 +893,7 @@
           } catch (e) { state = 'denied'; }
         }
         applyState();
-        if (state === 'in') { startPeople(); startWatch(); enablePush(false); } else stopPeople();
+        if (state === 'in') { startPeople(); startWatch(); } else stopPeople();
         if (!$('cc-overlay').hidden) openChannel(current);
       });
     } else { state = 'out'; }
@@ -932,7 +904,7 @@
       e.preventDefault(); const v = $('cc-text').value.trim().slice(0, 500);
       if (!v || !db || state !== 'in' || Date.now() - lastSend < 1500) return;
       lastSend = Date.now(); $('cc-text').value = ''; $('cc-go').disabled = true;
-      try { const ch = current; await addDoc(collection(db, ...pathFor(ch)), { name: nick, text: v, ts: Date.now() }); pingWorker(ch, v); }
+      try { await addDoc(collection(db, ...pathFor(current)), { name: nick, text: v, ts: Date.now() }); }
       catch (err) { $('cc-text').value = v; $('cc-go').disabled = false; $('cc-text').placeholder = 'Couldn’t send. Check Firebase sign-in and rules.'; }
     };
   </script>
