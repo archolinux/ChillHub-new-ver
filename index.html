@@ -325,6 +325,20 @@
     .cc-toast[hidden] { display: none; }
     .cc-toast b { display: block; font-size: 13px; }
     .cc-tilebadge { position: absolute; top: -6px; right: -6px; min-width: 22px; padding: 0 6px; border-radius: 11px; background: #ff3b6b; color: #fff; font-size: 13px; font-weight: bold; text-align: center; line-height: 22px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35); }
+    .cc-body[hidden] { display: none; }
+    .cc-adminview { flex: 1; min-height: 0; overflow-y: auto; padding: 12px 18px; border-top: 2px solid var(--pink-soft); }
+    .cc-adminview[hidden] { display: none; }
+    .cc-adminview h3 { margin: 14px 0 6px; }
+    .cc-arow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 5px 0; font-size: 14px; }
+    .cc-arow input { flex: 1 1 140px; height: 36px; padding: 0 12px; border-radius: 18px; border: 2px solid var(--pink-soft); background: var(--input-bg); color: var(--input-text); font: inherit; }
+    .cc-adminview button { border: 0; border-radius: 14px; background: var(--pink); color: #fff; font: inherit; font-size: 13px; padding: 5px 12px; cursor: pointer; }
+    .cc-mention { padding: 0 3px; border-radius: 6px; background: rgba(255, 102, 196, 0.3); font-weight: bold; }
+    .cc-mention.me { background: #ffd54a; color: #3b1030; }
+    .cc-img { display: block; max-width: 100%; max-height: 220px; margin-top: 6px; border-radius: 12px; cursor: zoom-in; }
+    .cc-img.big { max-height: none; cursor: zoom-out; }
+    .cc-act { float: right; margin-left: 10px; opacity: 0; transition: opacity 0.15s; }
+    .cc-m:hover .cc-act, .cc-m:focus-within .cc-act { opacity: 1; }
+    .cc-act button { border: 0; background: none; cursor: pointer; font-size: 13px; padding: 0 3px; }
     .cc-m p { margin: 1px 0 0; font-size: 15px; line-height: 1.35; }
     .cc-hint { margin: auto; text-align: center; opacity: 0.7; }
     .cc-form { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 14px 14px; }
@@ -376,7 +390,8 @@
 
   <div class="cc-overlay" id="cc-overlay" hidden>
     <section class="cc-panel" role="dialog" aria-label="The MAFIOSO">
-      <header class="cc-head"><strong>The MAFIOSO</strong><span id="cc-me"></span><button class="cc-bell" id="cc-bell" type="button" hidden>🔔 Turn on notifications</button><button class="cc-x" id="cc-close" type="button" aria-label="Close chat">✕</button></header>
+      <header class="cc-head"><strong>The MAFIOSO</strong><span id="cc-me"></span><button class="cc-bell" id="cc-bell" type="button" hidden>🔔 Turn on notifications</button><button class="cc-bell" id="cc-adminbtn" type="button" hidden>🛡 Admin</button><button class="cc-x" id="cc-close" type="button" aria-label="Close chat">✕</button></header>
+      <div class="cc-adminview" id="cc-adminview" hidden></div>
       <div class="cc-body">
         <nav class="cc-tabs" id="cc-tabs" aria-label="Channels"></nav>
         <div class="cc-main">
@@ -384,7 +399,7 @@
           <div class="cc-msgs" id="cc-msgs"></div>
           <div class="cc-form cc-login" id="cc-login"><span id="cc-loginmsg">Checking sign-in…</span><button id="cc-signin" type="button">Sign in with Google</button></div>
           <form class="cc-form" id="cc-req" hidden><input id="cc-reqname" maxlength="20" placeholder="Nickname you want" autocomplete="off" aria-label="Nickname you want"><button type="submit">Send request</button></form>
-          <form class="cc-form" id="cc-send" hidden><input id="cc-text" maxlength="500" placeholder="Say something nice…" autocomplete="off" aria-label="Message"><button id="cc-go" type="submit" disabled>Send</button></form>
+          <form class="cc-form" id="cc-send" hidden><button type="button" id="cc-attach" aria-label="Send a photo">📎</button><input type="file" id="cc-file" accept="image/*" hidden><input id="cc-text" maxlength="500" placeholder="Say something nice…" autocomplete="off" aria-label="Message"><button id="cc-go" type="submit" disabled>Send</button></form>
         </div>
       </div>
     </section>
@@ -660,7 +675,7 @@
 
   <script type="module">
     import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import {getFirestore,collection,addDoc,query,orderBy,limit,onSnapshot,doc,getDoc,setDoc} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import {getFirestore,collection,addDoc,query,orderBy,limit,onSnapshot,doc,getDoc,setDoc,deleteDoc,updateDoc} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
     import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
     const FIREBASE_CONFIG = {
@@ -708,7 +723,7 @@
     function link(label, fn) { const b = document.createElement('button'); b.type = 'button'; b.className = 'cc-nickbtn'; b.textContent = label; b.onclick = fn; return b; }
 
     function applyState() {
-      updateBell();
+      updateBell(); $('cc-adminbtn').hidden = !(state === 'in' && isAdmin);
       const me = $('cc-me'); me.textContent = '';
       $('cc-login').hidden = state === 'in'; $('cc-send').hidden = state !== 'in';
       $('cc-req').hidden = !(state === 'denied' || (state === 'in' && reqOpen));
@@ -731,9 +746,19 @@
       msgs.forEach(function (m) {
         const el = document.createElement('div'); el.className = 'cc-m' + (state === 'in' && m.name === nick ? ' mine' : '');
         const b = document.createElement('b'); b.textContent = m.name || 'Someone';
-        const t = document.createElement('time'); t.textContent = new Date(m.ts || 0).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-        const p = document.createElement('p'); p.textContent = m.text || '';
-        el.append(b, t, p); box.appendChild(el);
+        const t = document.createElement('time'); t.textContent = new Date(m.ts || 0).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + (m.edited ? ' (edited)' : '');
+        el.append(b, t);
+        const own = m.id && m.uid && m.uid === myUid;
+        if (own || (isAdmin && m.id)) {
+          const act = document.createElement('span'); act.className = 'cc-act';
+          if (own && m.text) act.append(actBtn('✏️', function () { editMsg(m); }));
+          act.append(actBtn('🗑', function () { delMsg(m); })); el.append(act);
+        }
+        if (m.text) { const p = document.createElement('p'); richText(p, String(m.text)); el.append(p); }
+        if (typeof m.img === 'string' && /^data:image\/(jpeg|png|gif|webp);base64,/.test(m.img)) {
+          const i = document.createElement('img'); i.className = 'cc-img'; i.src = m.img; i.alt = 'photo'; i.onclick = function () { i.classList.toggle('big'); }; el.append(i);
+        }
+        box.appendChild(el);
       });
       if (stick) box.scrollTop = box.scrollHeight;
     }
@@ -767,7 +792,7 @@
       setDoc(doc(db, 'people', nick), { ts: Date.now() }).catch(function () {});
       peopleUnsub = onSnapshot(collection(db, 'people'), function (s) {
         const list = s.docs.map(function (d) { return d.id; }).filter(function (n) { return n !== nick; }).sort(function (a, b) { return a.toLowerCase() < b.toLowerCase() ? -1 : 1; });
-        renderPeople(list); list.forEach(function (n) { watch('dm:' + n); }); updateBadges();
+        knownNames = list.concat([nick]); renderPeople(list); list.forEach(function (n) { watch('dm:' + n); }); updateBadges();
       }, function (e) { renderPeople('Couldn’t load people (' + (e.code || 'error') + ').'); });
     }
 
@@ -806,7 +831,8 @@
     function notify(key, m) {
       if (viewing(key)) return;
       unread[key] = (unread[key] || 0) + 1; updateBadges();
-      const title = key.indexOf('dm:') === 0 ? String(m.name || 'Someone') : String(m.name || 'Someone') + ' in #' + key;
+      const ment = String(m.text || '').toLowerCase().indexOf('@' + nick.toLowerCase()) >= 0;
+      const title = String(m.name || 'Someone') + (ment ? ' mentioned you' : '') + (key.indexOf('dm:') === 0 ? '' : ' in #' + key);
       const body = String(m.text || '').slice(0, 120);
       if ((document.hidden || !document.hasFocus()) && 'Notification' in window && Notification.permission === 'granted') {
         try { const n = new Notification(title, { body: body, tag: key }); n.onclick = function () { window.focus(); goTo(key); n.close(); }; return; } catch (e) {}
@@ -830,6 +856,90 @@
     }
     window.addEventListener('focus', function () { if (!$('cc-overlay').hidden && unread[current]) { unread[current] = 0; updateBadges(); } });
 
+    let myUid = '', isAdmin = false, knownNames = [], adminUnsubs = [];
+    function esc(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+    function actBtn(label, fn) { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.onclick = fn; return b; }
+    function richText(p, text) {
+      const names = knownNames.filter(Boolean).sort(function (a, b) { return b.length - a.length; }).map(esc);
+      if (!names.length) { p.textContent = text; return; }
+      const re = new RegExp('@(' + names.join('|') + ')', 'gi'); let last = 0, m;
+      while ((m = re.exec(text))) {
+        if (m.index > last) p.append(text.slice(last, m.index));
+        const s = document.createElement('span'); s.className = 'cc-mention' + (m[1].toLowerCase() === nick.toLowerCase() ? ' me' : ''); s.textContent = m[0]; p.append(s); last = m.index + m[0].length;
+      }
+      p.append(text.slice(last));
+    }
+    function editMsg(m) {
+      const t = prompt('Edit your message', m.text); if (t === null) return;
+      const v = t.trim().slice(0, 500); if (!v) return;
+      updateDoc(doc(db, ...pathFor(current), m.id), { text: v, edited: true }).catch(function () { toast('Couldn’t edit', 'Try again.', ''); });
+    }
+    function delMsg(m) {
+      if (!confirm('Delete this message?')) return;
+      deleteDoc(doc(db, ...pathFor(current), m.id)).catch(function () { toast('Couldn’t delete', 'Try again.', ''); });
+    }
+    function toData(f) {
+      return new Promise(function (res, rej) {
+        const r = new FileReader(); r.onerror = function () { rej(new Error('Couldn’t read that file.')); };
+        r.onload = function () {
+          if (f.type === 'image/gif') { if (f.size <= 500000) res(r.result); else rej(new Error('GIFs must be under 500 KB.')); return; }
+          const im = new Image(); im.onerror = function () { rej(new Error('That isn’t a picture I can use.')); };
+          im.onload = function () {
+            let s = Math.min(1, 900 / Math.max(im.width, im.height)), q = 0.8;
+            for (let i = 0; i < 5; i++) {
+              const c = document.createElement('canvas'); c.width = Math.round(im.width * s); c.height = Math.round(im.height * s);
+              c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+              const out = c.toDataURL('image/jpeg', q); if (out.length < 650000) return res(out); s *= 0.7; q *= 0.85;
+            }
+            rej(new Error('That picture is too big.'));
+          };
+          im.src = r.result;
+        };
+        r.readAsDataURL(f);
+      });
+    }
+    $('cc-attach').onclick = function () { $('cc-file').click(); };
+    $('cc-file').onchange = async function () {
+      const f = this.files[0]; this.value = ''; if (!f || state !== 'in') return;
+      try {
+        const img = await toData(f);
+        await addDoc(collection(db, ...pathFor(current)), { name: nick, text: $('cc-text').value.trim().slice(0, 500), ts: Date.now(), uid: myUid, img: img });
+        $('cc-text').value = ''; $('cc-go').disabled = true;
+      } catch (e) { toast('Photo didn’t send', String(e.message || e.code || 'Try a smaller picture.'), ''); }
+    };
+
+    function stopAdmin() { adminUnsubs.forEach(function (u) { u(); }); adminUnsubs = []; }
+    function arow(parts) { const d = document.createElement('div'); d.className = 'cc-arow'; d.append(...parts); return d; }
+    function adminView(on) {
+      $('cc-adminview').hidden = !on; document.querySelector('.cc-body').hidden = on; stopAdmin();
+      if (!on || !isAdmin) return;
+      const v = $('cc-adminview'); v.textContent = '';
+      const h1 = document.createElement('h3'); h1.textContent = 'Requests';
+      const h2 = document.createElement('h3'); h2.textContent = 'Members';
+      const reqs = document.createElement('div'), mems = document.createElement('div');
+      const form = document.createElement('form'); form.className = 'cc-arow';
+      const em = document.createElement('input'); em.placeholder = 'Google email'; const nn = document.createElement('input'); nn.placeholder = 'Nickname'; nn.maxLength = 20;
+      const add = document.createElement('button'); add.textContent = 'Add member';
+      form.append(em, nn, add);
+      form.onsubmit = function (e) { e.preventDefault(); const a = em.value.trim().toLowerCase(), n = nn.value.trim(); if (!a || !n) return; setDoc(doc(db, 'members', a), { nickname: n }).then(function () { em.value = ''; nn.value = ''; }); };
+      v.append(actBtn('← Back to chat', function () { adminView(false); }), h1, reqs, h2, form, mems);
+      adminUnsubs.push(onSnapshot(collection(db, 'requests'), function (s) {
+        reqs.textContent = ''; if (!s.size) { reqs.append('No requests.'); return; }
+        s.docs.forEach(function (d) { const r = d.data(); reqs.append(arow([d.id + ' → ' + r.nickname,
+          actBtn('Approve', async function () { await setDoc(doc(db, 'members', d.id), { nickname: String(r.nickname).slice(0, 20) }); await deleteDoc(doc(db, 'requests', d.id)); }),
+          actBtn('Reject', function () { deleteDoc(doc(db, 'requests', d.id)); })])); });
+      }, function () { reqs.textContent = 'Couldn’t load requests.'; }));
+      adminUnsubs.push(onSnapshot(collection(db, 'members'), function (s) {
+        mems.textContent = '';
+        s.docs.map(function (d) { return { id: d.id, n: String(d.data().nickname) }; }).sort(function (a, b) { return a.n.toLowerCase() < b.n.toLowerCase() ? -1 : 1; }).forEach(function (m) {
+          mems.append(arow([m.n + ' (' + m.id + ')',
+            actBtn('Rename', function () { const t = prompt('New nickname for ' + m.id, m.n); if (t && t.trim()) setDoc(doc(db, 'members', m.id), { nickname: t.trim().slice(0, 20) }); }),
+            actBtn('Remove', function () { if (confirm('Remove ' + m.id + '?')) deleteDoc(doc(db, 'members', m.id)); })]));
+        });
+      }, function () { mems.textContent = 'Couldn’t load members.'; }));
+    }
+    $('cc-adminbtn').onclick = function () { adminView(true); };
+
     function openChannel(c) {
       current = c;
       document.querySelectorAll('#cc-tabs button').forEach(function (b) { const on = b.dataset.c === c; b.classList.toggle('on', on); if (on) $('cc-chname').textContent = b.dataset.label; });
@@ -839,7 +949,7 @@
       if (state !== 'in') { note(state === 'loading' ? 'Checking sign-in…' : 'Sign in with an approved account to see the chat.'); return; }
       note('Loading messages…');
       const q = query(collection(db, ...pathFor(c)), orderBy('ts', 'desc'), limit(100));
-      unsub = onSnapshot(q, function (s) { render(s.docs.map(function (d) { return d.data(); }).reverse()); $('cc-msgs').scrollTop = $('cc-msgs').scrollHeight; },
+      unsub = onSnapshot(q, function (s) { render(s.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); }).reverse()); $('cc-msgs').scrollTop = $('cc-msgs').scrollHeight; },
         function (e) { note('Couldn’t load messages (' + (e.code || 'error') + ').'); });
     }
 
@@ -854,7 +964,7 @@
       if (!started) { started = true; openChannel(current); } else if (!unsub) openChannel(current);
       if (state === 'in') setTimeout(function () { $('cc-text').focus(); }, 50);
     }
-    function closeChat() { $('cc-overlay').hidden = true; stop(); }
+    function closeChat() { $('cc-overlay').hidden = true; adminView(false); stop(); }
 
     window.addEventListener('openchat', openChat);
     $('cc-close').onclick = closeChat;
@@ -882,13 +992,13 @@
 
     if (auth) {
       onAuthStateChanged(auth, async function (u) {
-        stop(); stopPeople(); stopWatch(); reqOpen = false;
+        stop(); stopPeople(); stopWatch(); adminView(false); reqOpen = false; myUid = u ? u.uid : ''; isAdmin = false;
         if (current.indexOf('dm:') === 0) current = 'announcements';
         if (!u) { state = 'out'; nick = ''; }
         else {
           try {
             const s = await getDoc(doc(db, 'members', (u.email || '').toLowerCase()));
-            if (s.exists() && s.data().nickname) { nick = String(s.data().nickname); state = 'in'; }
+            if (s.exists() && s.data().nickname) { nick = String(s.data().nickname); state = 'in'; try { isAdmin = (await getDoc(doc(db, 'admins', (u.email || '').toLowerCase()))).exists(); } catch (e2) {} }
             else state = 'denied';
           } catch (e) { state = 'denied'; }
         }
@@ -904,7 +1014,7 @@
       e.preventDefault(); const v = $('cc-text').value.trim().slice(0, 500);
       if (!v || !db || state !== 'in' || Date.now() - lastSend < 1500) return;
       lastSend = Date.now(); $('cc-text').value = ''; $('cc-go').disabled = true;
-      try { await addDoc(collection(db, ...pathFor(current)), { name: nick, text: v, ts: Date.now() }); }
+      try { await addDoc(collection(db, ...pathFor(current)), { name: nick, text: v, ts: Date.now(), uid: myUid }); }
       catch (err) { $('cc-text').value = v; $('cc-go').disabled = false; $('cc-text').placeholder = 'Couldn’t send. Check Firebase sign-in and rules.'; }
     };
   </script>
