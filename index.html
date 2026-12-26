@@ -841,8 +841,8 @@
     function notify(key, m) {
       if (viewing(key)) return;
       unread[key] = (unread[key] || 0) + 1; updateBadges();
-      const ment = String(m.text || '').toLowerCase().indexOf('@' + nick.toLowerCase()) >= 0;
-      const title = String(m.name || 'Someone') + (ment ? ' mentioned you' : '') + (key.indexOf('dm:') === 0 ? '' : ' in #' + key);
+      const lt = String(m.text || '').toLowerCase(), ment = lt.indexOf('@' + nick.toLowerCase()) >= 0, all = lt.indexOf('@everyone') >= 0;
+      const title = String(m.name || 'Someone') + (all ? ' pinged everyone' : ment ? ' mentioned you' : '') + (key.indexOf('dm:') === 0 ? '' : ' in #' + key);
       const body = String(m.text || '').slice(0, 120);
       if ((document.hidden || !document.hasFocus()) && 'Notification' in window && Notification.permission === 'granted') {
         try { const n = new Notification(title, { body: body, tag: key }); n.onclick = function () { window.focus(); goTo(key); n.close(); }; return; } catch (e) {}
@@ -870,12 +870,12 @@
     function esc(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
     function actBtn(label, fn) { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.onclick = fn; return b; }
     function richText(p, text) {
-      const names = knownNames.filter(Boolean).sort(function (a, b) { return b.length - a.length; }).map(esc);
+      const names = knownNames.concat(['everyone']).filter(Boolean).sort(function (a, b) { return b.length - a.length; }).map(esc);
       if (!names.length) { p.textContent = text; return; }
       const re = new RegExp('@(' + names.join('|') + ')', 'gi'); let last = 0, m;
       while ((m = re.exec(text))) {
         if (m.index > last) p.append(text.slice(last, m.index));
-        const s = document.createElement('span'); s.className = 'cc-mention' + (m[1].toLowerCase() === nick.toLowerCase() ? ' me' : ''); s.textContent = m[0]; p.append(s); last = m.index + m[0].length;
+        const s = document.createElement('span'); s.className = 'cc-mention' + (m[1].toLowerCase() === nick.toLowerCase() || m[1].toLowerCase() === 'everyone' ? ' me' : ''); s.textContent = m[0]; p.append(s); last = m.index + m[0].length;
       }
       p.append(text.slice(last));
     }
@@ -1077,7 +1077,7 @@
       if (i < 0 || (i > 0 && !/\s/.test(before[i - 1]))) return null;
       const q = before.slice(i + 1).toLowerCase();
       if (q.length > 20) return null;
-      const list = knownNames.filter(function (n) { return n && n !== nick && n.toLowerCase().indexOf(q) === 0 && n.toLowerCase() !== q; }).slice(0, 6);
+      const list = knownNames.concat(isAdmin ? ['everyone'] : []).filter(function (n) { return n && n !== nick && n.toLowerCase().indexOf(q) === 0 && n.toLowerCase() !== q; }).slice(0, 6);
       return list.length ? { i: i, list: list } : null;
     }
     function pick(n, i) {
@@ -1106,6 +1106,7 @@
       if (!v || !db || state !== 'in' || isLocked() || isMuted() || Date.now() - lastSend < 1500) return;
       if (!isAdmin) {
         const lw = v.toLowerCase();
+        if (lw.indexOf('@everyone') >= 0) { toast('Only admins can use @everyone', 'Mention people by name instead.', ''); return; }
         if (filterWords.some(function (w) { return lw.indexOf(w) >= 0; })) { toast('Message blocked', 'It has a word that isn’t allowed here.', ''); return; }
         const sl = Number(slowMap[current]) || 0, wait = sl * 1000 - (Date.now() - (lastCh[current] || 0));
         if (sl && wait > 0) { toast('Slow mode', 'Wait ' + Math.ceil(wait / 1000) + 's before posting again.', ''); return; }
