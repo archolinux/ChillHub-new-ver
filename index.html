@@ -356,32 +356,6 @@
     .cc-form input:focus-visible { border-color: var(--pink-soft); box-shadow: 0 0 0 4px rgba(255, 166, 220, 0.3); }
     .cc-form button { border: 0; border-radius: 24px; background: var(--pink); color: #fff; font: inherit; font-weight: bold; padding: 0 20px; cursor: pointer; }
     .cc-form button:disabled { opacity: 0.5; cursor: default; }
-    /* ---------- liquid glass ---------- */
-    :root { --tile: rgba(28, 18, 40, 0.56); --input-bg: rgba(255, 255, 255, 0.12); --glass-edge: rgba(255, 255, 255, 0.3); --glass-fill: linear-gradient(145deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.05)); --glass-strong: rgba(26, 16, 38, 0.62); --glass-shadow: 0 18px 50px rgba(0, 0, 0, 0.4); }
-    :root[data-theme="light"] { --tile: rgba(255, 255, 255, 0.6); --input-bg: rgba(255, 255, 255, 0.5); --glass-edge: rgba(255, 255, 255, 0.8); --glass-fill: linear-gradient(145deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.18)); --glass-strong: rgba(255, 255, 255, 0.66); --glass-shadow: 0 18px 50px rgba(120, 40, 100, 0.28); }
-    .frame, .tile, .clock, .search input, .cc-panel, .cc-toast { -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%); }
-    .frame { position: relative; isolation: isolate; border: 1px solid var(--glass-edge); border-radius: 48px; background: var(--glass-fill), var(--frame-fill); box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.65), inset 0 -1.5px 0 rgba(255, 255, 255, 0.15), inset 0 0 40px rgba(255, 255, 255, 0.06), var(--glass-shadow); }
-    .frame::before, .tile::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: radial-gradient(circle at var(--mx, 25%) var(--my, 0%), rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0) 45%); opacity: 0.55; transition: opacity 0.3s; }
-    .frame::before { z-index: -1; }
-    .frame:hover::before, .tile:hover::after { opacity: 1; }
-    .tile { background: var(--glass-fill); border: 1px solid var(--glass-edge); box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, 0.7), inset 0 -10px 18px rgba(255, 255, 255, 0.08), 0 10px 26px rgba(0, 0, 0, 0.3); transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease, opacity 0.18s ease; }
-    .tile:hover, .tile:focus-visible { transform: translateY(-4px) scale(1.09); box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, 0.85), inset 0 -10px 18px rgba(255, 255, 255, 0.1), 0 16px 34px rgba(255, 102, 196, 0.45); }
-    .tile:focus-visible { outline: 2px solid var(--pink-soft); outline-offset: 3px; }
-    .clock { border: 1px solid var(--glass-edge); background: var(--glass-fill), var(--tile); box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.6), 0 8px 24px rgba(0, 0, 0, 0.3); }
-    .search input { border: 1px solid var(--glass-edge); background: var(--glass-fill), var(--input-bg); box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, 0.55), 0 6px 20px rgba(0, 0, 0, 0.18); }
-    .search input:focus-visible { border-color: var(--pink-soft); box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, 0.55), 0 0 0 4px rgba(255, 166, 220, 0.3); }
-    .countdown { border: 1px solid rgba(255, 255, 255, 0.55); background: linear-gradient(145deg, rgba(255, 140, 210, 0.9), rgba(255, 102, 196, 0.6)); box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, 0.7), 0 6px 18px rgba(255, 102, 196, 0.45); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
-    .logo .hub { background: linear-gradient(145deg, rgba(255, 150, 214, 0.95), rgba(255, 102, 196, 0.7)); border: 1px solid rgba(255, 255, 255, 0.5); box-shadow: inset 0 2px 2px rgba(255, 255, 255, 0.65), 0 6px 24px rgba(255, 102, 196, 0.55); }
-    .cc-overlay { background: rgba(20, 10, 26, 0.32); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
-    .cc-panel { border: 1px solid var(--glass-edge); background: var(--glass-fill), var(--glass-strong); box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.6), var(--glass-shadow); }
-    .cc-m { border: 1px solid rgba(255, 255, 255, 0.28); background: linear-gradient(145deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0.1)); box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.5); }
-    .cc-m.mine { border-color: rgba(255, 255, 255, 0.5); background: linear-gradient(145deg, rgba(255, 140, 210, 0.95), rgba(255, 102, 196, 0.75)); }
-    .cc-tabs button.on { background: linear-gradient(145deg, rgba(255, 140, 210, 0.95), rgba(255, 102, 196, 0.75)); box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.6); }
-    .cc-form input { border: 1px solid var(--glass-edge); box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.4); }
-    .cc-toast { border: 1px solid var(--glass-edge); background: var(--glass-fill), var(--glass-strong); }
-    @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .frame, .cc-panel, .cc-toast { background: var(--tile); } }
-    @media (prefers-reduced-transparency: reduce) { .frame, .cc-panel, .tile, .clock, .cc-toast, .cc-overlay { -webkit-backdrop-filter: none; backdrop-filter: none; } .frame, .cc-panel, .cc-toast { background: var(--tile); } }
-
     /* ---------- boot screen (console style) ---------- */
     #boot { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; overflow: hidden; background: radial-gradient(ellipse at 50% 62%, #16213f 0%, #080b17 62%, #03040a 100%); color: #fff; cursor: pointer; transition: opacity 0.6s ease, visibility 0.6s; font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif; }
     #boot.out { opacity: 0; visibility: hidden; }
@@ -491,7 +465,10 @@
     const SHORTCUTS = [
       { name: 'The MAFIOSO', url: '#chat',                         external: false, icon: 'chat',      keywords: 'chat server community discord talk friends mafiso mafioso' },
       { name: 'Geometry Dash', url: 'geo.html',                       external: false, icon: 'geodash',   keywords: 'geo game geometry dash' },
-      { name: 'Opium',         url: 'https://s3.amazonaws.com/opiumbest/study', external: true,  icon: 'opium',     keywords: 'opium study' }
+      { name: 'Opium',         url: 'https://s3.amazonaws.com/opiumbest/study', external: true,  icon: 'opium',     keywords: 'opium study' },
+      { name: 'Game 1', url: '#', external: false, icon: 'game1.png', keywords: 'game games play' },
+      { name: 'Game 2',        url: '#',                              external: false, icon: 'game',      keywords: 'game games play' },
+      { name: 'Game 3',        url: '#',                              external: false, icon: 'game',      keywords: 'game games play' }
     ];
 
     /* Icons are drawn as simple SVGs. To use your own image
@@ -500,6 +477,7 @@
       chat: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 8h28a5 5 0 0 1 5 5v16a5 5 0 0 1-5 5H21l-9 7v-7h-2a5 5 0 0 1-5-5V13a5 5 0 0 1 5-5z" fill="#ff66c4"/><circle cx="16" cy="21" r="2.6" fill="#fff"/><circle cx="24" cy="21" r="2.6" fill="#fff"/><circle cx="32" cy="21" r="2.6" fill="#fff"/></svg>',
       discord: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M9 14c4-3 9-4 15-4s11 1 15 4c3 6 4 13 3 21-4 3-8 4-11 4l-2-4c-3 1-6 1-10 0l-2 4c-3 0-7-1-11-4-1-8 0-15 3-21z" fill="#5865F2"/><ellipse cx="18" cy="26" rx="3.4" ry="4" fill="#fff"/><ellipse cx="30" cy="26" rx="3.4" ry="4" fill="#fff"/></svg>',
       geodash: '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="6" width="36" height="36" rx="4" fill="#f5d51b" stroke="#111" stroke-width="3"/><rect x="12" y="12" width="24" height="24" rx="2" fill="#35d6e6" stroke="#111" stroke-width="2"/><rect x="16" y="17" width="6" height="6" fill="#111"/><rect x="26" y="17" width="6" height="6" fill="#111"/><rect x="16" y="28" width="16" height="4" fill="#111"/></svg>',
+      game: '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="14" width="40" height="22" rx="11" fill="#9aa3b8"/><path d="M15 21v8M11 25h8" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="32" cy="22" r="2.6" fill="#fff"/><circle cx="37" cy="27" r="2.6" fill="#fff"/></svg>',
       opium: '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="5" width="38" height="38" rx="11" fill="#8b5cf6"/><circle cx="24" cy="24" r="10" fill="none" stroke="#fff" stroke-width="5"/><circle cx="24" cy="24" r="3" fill="#ffd0ec"/></svg>'
     };
 
@@ -512,11 +490,12 @@
       a.href = s.url;
       a.setAttribute('aria-label', s.name);
       if (s.external) { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
+      if (s.url === '#') a.addEventListener('click', function (e) { e.preventDefault(); });
       if (s.url === '#chat') a.addEventListener('click', function (e) { e.preventDefault(); window.dispatchEvent(new Event('openchat')); });
 
-      if (s.icon.indexOf('img:') === 0) {
+      if (s.icon.indexOf('img:') === 0 || /\.(png|jpe?g|gif|webp|svg)$/i.test(s.icon)) {
         const img = document.createElement('img');
-        img.src = s.icon.slice(4);
+        img.src = s.icon.indexOf('img:') === 0 ? s.icon.slice(4) : s.icon;
         img.alt = '';
         img.style.cssText = 'width:62%;height:62%;object-fit:contain';
         a.appendChild(img);
@@ -1253,14 +1232,6 @@
       setTimeout(end, reduce ? 800 : 4000);
       b.addEventListener('click', end); b.addEventListener('touchstart', end, { passive: true }); window.addEventListener('keydown', end, { once: true });
     })();
-  </script>
-  <script>
-    document.addEventListener('pointermove', function (e) {
-      const t = e.target.closest && e.target.closest('.tile, .frame'); if (!t) return;
-      const r = t.getBoundingClientRect();
-      t.style.setProperty('--mx', ((e.clientX - r.left) / r.width * 100).toFixed(1) + '%');
-      t.style.setProperty('--my', ((e.clientY - r.top) / r.height * 100).toFixed(1) + '%');
-    }, { passive: true });
   </script>
 </body>
 </html>
