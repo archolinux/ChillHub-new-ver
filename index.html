@@ -101,7 +101,7 @@
     :root[data-theme="light"] .theme-toggle .moon { display: none; }
     :root[data-theme="light"] .theme-toggle .sun { display: block; }
 
-    /* ---------- falling petals ---------- */
+    /* ---------- falling snow ---------- */
     #petals {
       position: fixed;
       inset: 0;
@@ -390,6 +390,9 @@
     .st-sw.rainbow { background: conic-gradient(#ff5e5e, #ffd54a, #5ef28b, #6ad8ff, #a78bfa, #ff66c4, #ff5e5e); }
     input.st-sw[type="color"] { width: 40px; background: none; overflow: hidden; }
 
+    .cap { position: relative; display: inline-block; }
+    .hat { position: absolute; left: -0.16em; top: -0.36em; width: 0.8em; height: auto; transform: rotate(-16deg); pointer-events: none; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.35)); }
+
     /* ---------- boot screen (Windows 11 style) ---------- */
     #boot { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; overflow: hidden; background: #000; color: #fff; cursor: pointer; transition: opacity 0.6s ease, visibility 0.6s; }
     #boot.out { opacity: 0; visibility: hidden; }
@@ -422,7 +425,7 @@
   <div id="boot" role="status" aria-live="polite">
     <div class="boot-core">
       <div class="boot-spin" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
-      <div class="boot-logo" role="img" aria-label="Chill Hub"><span class="boot-glow"></span><span>Chill</span><span class="hub">Hub</span></div>
+      <div class="boot-logo" role="img" aria-label="Chill Hub"><span class="boot-glow"></span><span><span class="cap">C<svg class="hat" viewBox="0 0 110 80" aria-hidden="true"><path d="M12 58C16 26 40 6 70 12c14 3 22 14 26 28-12-6-20 0-22 18z" fill="#e63946"/><path d="M30 30C40 16 56 12 70 12c14 3 22 14 26 28-8-4-14-3-18 1-10-14-30-16-48-11z" fill="#ff6b78" opacity="0.55"/><rect x="6" y="54" width="72" height="20" rx="10" fill="#fff"/><circle cx="96" cy="42" r="9" fill="#fff"/></svg></span>hill</span><span class="hub">Hub</span></div>
     </div>
   </div>
 
@@ -449,7 +452,7 @@
   </div>
 
   <main class="frame">
-    <h1 class="logo" aria-label="Chill Hub"><span>Chill</span><span class="hub">Hub</span></h1>
+    <h1 class="logo" aria-label="Chill Hub"><span><span class="cap">C<svg class="hat" viewBox="0 0 110 80" aria-hidden="true"><path d="M12 58C16 26 40 6 70 12c14 3 22 14 26 28-12-6-20 0-22 18z" fill="#e63946"/><path d="M30 30C40 16 56 12 70 12c14 3 22 14 26 28-8-4-14-3-18 1-10-14-30-16-48-11z" fill="#ff6b78" opacity="0.55"/><rect x="6" y="54" width="72" height="20" rx="10" fill="#fff"/><circle cx="96" cy="42" r="9" fill="#fff"/></svg></span>hill</span><span class="hub">Hub</span></h1>
     <p class="greeting" id="greeting"></p>
     <p class="countdown" id="countdown"></p>
 
@@ -682,7 +685,7 @@
        To change how many fall, edit the number 45000 below (bigger = fewer). */
     const petalCanvas = document.getElementById('petals');
     const petalCtx = petalCanvas.getContext('2d');
-    const PETAL_COLORS = ['#ffc2dd', '#ff9ccb', '#ffffff', '#ff7eb8'];
+    const PETAL_COLORS = ['#ffffff', '#ffffff', '#eaf5ff', '#d6ecff'];
     let petals = [];
     let petalsOn = false;
     let petalFrame = 0;
@@ -696,22 +699,22 @@
     function makePetal(spreadAcrossScreen) {
       return {
         baseX: Math.random() * window.innerWidth,
-        y: spreadAcrossScreen ? Math.random() * window.innerHeight : -20,
-        size: 6 + Math.random() * 8,
-        speed: 30 + Math.random() * 50,
-        sway: 20 + Math.random() * 30,
-        swaySpeed: 0.6 + Math.random() * 1.2,
+        y: spreadAcrossScreen ? Math.random() * window.innerHeight : -12,
+        size: 1.6 + Math.random() * 3.6,
+        speed: 28 + Math.random() * 55,
+        sway: 10 + Math.random() * 22,
+        swaySpeed: 0.5 + Math.random() * 1.0,
         phase: Math.random() * 6.28,
         rot: Math.random() * 6.28,
-        rotSpeed: (Math.random() - 0.5) * 2,
-        flip: Math.random() * 6.28,
+        rotSpeed: (Math.random() - 0.5) * 1.2,
+        star: Math.random() < 0.3,
         color: PETAL_COLORS[Math.floor(Math.random() * PETAL_COLORS.length)],
-        alpha: 0.55 + Math.random() * 0.35
+        alpha: 0.6 + Math.random() * 0.35
       };
     }
 
     function buildPetals() {
-      const count = Math.max(14, Math.min(40, Math.round(window.innerWidth * window.innerHeight / 45000)));
+      const count = Math.max(30, Math.min(90, Math.round(window.innerWidth * window.innerHeight / 22000)));
       petals = [];
       for (let i = 0; i < count; i++) petals.push(makePetal(true));
     }
@@ -720,15 +723,26 @@
       const s = p.size;
       petalCtx.save();
       petalCtx.translate(p.baseX + Math.sin(p.phase) * p.sway, p.y);
-      petalCtx.rotate(p.rot);
-      petalCtx.scale(0.35 + 0.65 * Math.abs(Math.cos(p.flip)), 1);
       petalCtx.globalAlpha = p.alpha;
       petalCtx.fillStyle = p.color;
-      petalCtx.beginPath();
-      petalCtx.moveTo(0, -s);
-      petalCtx.bezierCurveTo(s * 0.9, -s * 0.5, s * 0.7, s * 0.7, 0, s);
-      petalCtx.bezierCurveTo(-s * 0.7, s * 0.7, -s * 0.9, -s * 0.5, 0, -s);
-      petalCtx.fill();
+      petalCtx.shadowColor = 'rgba(190, 225, 255, 0.9)';
+      petalCtx.shadowBlur = 4;
+      if (p.star && s > 2.6) {
+        petalCtx.rotate(p.rot);
+        petalCtx.strokeStyle = p.color;
+        petalCtx.lineWidth = 1.1;
+        petalCtx.lineCap = 'round';
+        petalCtx.beginPath();
+        for (let a = 0; a < 3; a++) {
+          const ang = a * Math.PI / 3, dx = Math.cos(ang) * s * 1.7, dy = Math.sin(ang) * s * 1.7;
+          petalCtx.moveTo(-dx, -dy); petalCtx.lineTo(dx, dy);
+        }
+        petalCtx.stroke();
+      } else {
+        petalCtx.beginPath();
+        petalCtx.arc(0, 0, s, 0, 6.2832);
+        petalCtx.fill();
+      }
       petalCtx.restore();
     }
 
@@ -741,7 +755,7 @@
         p.y += p.speed * dt;
         p.phase += p.swaySpeed * dt;
         p.rot += p.rotSpeed * dt;
-        p.flip += p.swaySpeed * 1.5 * dt;
+        
         if (p.y > window.innerHeight + 20) petals[i] = makePetal(false);
         else drawPetal(p);
       }
@@ -1275,9 +1289,9 @@
          2. Add one line below with a name and the file path.
          A wallpaper whose file is missing simply doesn't show up in the list. */
       const WALLPAPERS = [
-        { name: 'Minecraft', file: 'wallpapers/minecraft.jpg' },
-        { name: 'Roblox', file: 'wallpapers/roblox.jpeg' },
-        { name: 'Geo Dash', file: 'wallpapers/geodash.webp' }
+        { name: 'Cherry blossoms', file: 'wallpapers/sakura.jpg' },
+        { name: 'Night sky', file: 'wallpapers/night.jpg' },
+        { name: 'Ocean', file: 'wallpapers/ocean.jpg' }
       ];
       const $ = function (id) { return document.getElementById(id); };
       const KEY = 'ch-wp', KEY_C = 'ch-wp-custom';
