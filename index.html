@@ -356,6 +356,21 @@
     .cc-form input:focus-visible { border-color: var(--pink-soft); box-shadow: 0 0 0 4px rgba(255, 166, 220, 0.3); }
     .cc-form button { border: 0; border-radius: 24px; background: var(--pink); color: #fff; font: inherit; font-weight: bold; padding: 0 20px; cursor: pointer; }
     .cc-form button:disabled { opacity: 0.5; cursor: default; }
+    /* ---------- soundboard ---------- */
+    .sb-tab { position: fixed; left: 50%; bottom: 0; z-index: 15; transform: translateX(-50%); padding: 8px 22px 10px; border: 0; border-radius: 18px 18px 0 0; background: var(--pink); color: #fff; font: inherit; font-weight: bold; cursor: pointer; box-shadow: 0 -4px 18px rgba(255, 102, 196, 0.45); }
+    .sb-panel { position: fixed; left: 50%; bottom: 0; z-index: 14; width: min(620px, 100%); max-height: 60vh; overflow-y: auto; padding: 16px 16px 58px; border: 4px solid var(--pink-soft); border-bottom: 0; border-radius: 28px 28px 0 0; background: var(--tile); color: var(--text); transform: translate(-50%, 105%); transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1); visibility: hidden; }
+    .sb-panel.open { transform: translate(-50%, 0); visibility: visible; }
+    .sb-top { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 12px; }
+    .sb-top label { display: flex; align-items: center; gap: 8px; flex: 1 1 180px; font-size: 14px; }
+    .sb-top input[type="range"] { flex: 1; accent-color: var(--pink); }
+    .sb-stop { height: 34px; padding: 0 16px; border: 0; border-radius: 17px; background: var(--pink); color: #fff; font: inherit; font-weight: bold; cursor: pointer; }
+    .sb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; }
+    .sb-btn { min-height: 54px; padding: 8px 10px; border: 2px solid var(--pink-soft); border-radius: 16px; background: var(--input-bg); color: var(--text); font: inherit; font-size: 14px; cursor: pointer; transition: transform 0.12s ease, background 0.12s ease; }
+    .sb-btn:hover { background: var(--pink-soft); }
+    .sb-btn:active { transform: scale(0.94); }
+    .sb-btn.bad { opacity: 0.45; border-style: dashed; }
+    .sb-empty { grid-column: 1 / -1; opacity: 0.7; }
+
     /* ---------- boot screen (Windows 11 style) ---------- */
     #boot { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; overflow: hidden; background: #000; color: #fff; cursor: pointer; transition: opacity 0.6s ease, visibility 0.6s; }
     #boot.out { opacity: 0; visibility: hidden; }
@@ -379,6 +394,8 @@
       .boot-spin { display: none; }
       .boot-logo { animation: none; opacity: 1; transform: none; }
     }
+    .sound-tab { position: fixed; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 5; padding: 9px 22px; border: 3px solid var(--pink-soft); border-radius: 22px 22px 18px 18px; background: var(--tile); color: var(--text); font-weight: bold; font-size: 15px; text-decoration: none; box-shadow: 0 4px 18px rgba(255, 102, 196, 0.4); transition: transform 0.2s ease; }
+    .sound-tab:hover, .sound-tab:focus-visible { transform: translateX(-50%) translateY(-4px); }
   </style>
   <script>try { if (sessionStorage.getItem('boot-seen')) document.documentElement.classList.add('no-boot'); } catch (e) {}</script>
 </head>
@@ -425,6 +442,15 @@
 
   </main>
 
+  <button class="sb-tab" id="sb-tab" type="button" aria-expanded="false" aria-controls="sb-panel">🔊 Soundboard ▲</button>
+  <section class="sb-panel" id="sb-panel" aria-label="Soundboard">
+    <div class="sb-top">
+      <label>🔈 <input id="sb-vol" type="range" min="0" max="100" value="80" aria-label="Volume"> 🔊</label>
+      <button class="sb-stop" id="sb-stop" type="button">■ Stop all</button>
+    </div>
+    <div class="sb-grid" id="sb-grid"></div>
+  </section>
+
   <div class="cc-toast" id="cc-toast" hidden role="status"></div>
 
   <div class="cc-overlay" id="cc-overlay" hidden>
@@ -455,12 +481,12 @@
        external: true opens in a new tab.
        ========================================================= */
     const SHORTCUTS = [
-      { name: 'Discord', url: '#chat',                         external: false, icon: 'icons/discord.jpg', fallback: 'chat',      keywords: 'chat server community discord talk friends mafiso mafioso' },
-      { name: 'Geometry Dash', url: 'geo.html',                       external: false, icon: 'icons/geo.png', fallback: 'geodash',   keywords: 'geo game geometry dash' },
-      { name: 'Opium',         url: 'https://s3.amazonaws.com/opiumbest/study', external: true,  icon: 'icons/moon.png', fallback: 'opium',     keywords: 'opium study' },
-      { name: 'GTA III',        url: 'gta 3.html',                              external: false, icon: 'icons/gta.png', fallback: 'game',      keywords: 'game games play' },
-      { name: 'Deltarune',        url: 'deltarune.html',                              external: false, icon: 'icons/deltarune.png', fallback: 'game',      keywords: 'game games play' },
-      { name: 'Undertale',        url: 'undertale.html',                              external: false, icon: 'icons/undertale.png', fallback: 'game',      keywords: 'game games play' }
+      { name: 'The MAFIOSO', url: '#chat',                         external: false, icon: 'discord.png', fallback: 'chat',      keywords: 'chat server community discord talk friends mafiso mafioso' },
+      { name: 'Geometry Dash', url: 'geo.html',                       external: false, icon: 'geo.png', fallback: 'geodash',   keywords: 'geo game geometry dash' },
+      { name: 'Opium',         url: 'https://s3.amazonaws.com/opiumbest/study', external: true,  icon: 'moon.png', fallback: 'opium',     keywords: 'opium study' },
+      { name: 'Undertale', url: 'undertale.html', external: false, icon: 'Undertale.png', fallback: 'game', keywords: 'undertale game' },
+      { name: 'Deltarune', url: 'deltarune.html', external: false, icon: 'deltarune.png', fallback: 'game', keywords: 'deltarune game' },
+      { name: 'GTA 3', url: 'gta%203.html', external: false, icon: 'gta.png', fallback: 'game', keywords: 'gta game' }
     ];
 
     /* Icons are drawn as simple SVGs. To use your own image
@@ -1212,6 +1238,35 @@
 
   <script>
     (function () {
+      /* ADD YOUR SOUNDS HERE: name = button label, file = path in your repo, emoji = optional */
+      const SOUNDS = [
+        { name: 'Sound 1', file: 'sounds/sound1.mp3', emoji: '🔊' },
+        { name: 'Sound 2', file: 'sounds/sound2.mp3', emoji: '🔊' },
+        { name: 'Sound 3', file: 'sounds/sound3.mp3', emoji: '🔊' },
+        { name: 'Sound 4', file: 'sounds/sound4.mp3', emoji: '🔊' }
+      ];
+      const tab = document.getElementById('sb-tab'), panel = document.getElementById('sb-panel'), grid = document.getElementById('sb-grid');
+      let vol = 0.8; const playing = new Set();
+      SOUNDS.forEach(function (s) {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'sb-btn'; b.textContent = (s.emoji || '🔊') + ' ' + s.name;
+        b.onclick = function () {
+          const a = new Audio(s.file); a.volume = vol; playing.add(a);
+          a.onended = function () { playing.delete(a); };
+          a.onerror = function () { playing.delete(a); b.classList.add('bad'); b.title = 'Couldn’t load ' + s.file; };
+          a.play().catch(function () {});
+        };
+        grid.appendChild(b);
+      });
+      if (!SOUNDS.length) { const e = document.createElement('div'); e.className = 'sb-empty'; e.textContent = 'No sounds yet.'; grid.appendChild(e); }
+      document.getElementById('sb-vol').oninput = function () { vol = this.value / 100; playing.forEach(function (a) { a.volume = vol; }); };
+      document.getElementById('sb-stop').onclick = function () { playing.forEach(function (a) { a.pause(); }); playing.clear(); };
+      function setOpen(on) { panel.classList.toggle('open', on); tab.setAttribute('aria-expanded', String(on)); tab.textContent = on ? '🔊 Soundboard ▼' : '🔊 Soundboard ▲'; }
+      tab.onclick = function () { setOpen(!panel.classList.contains('open')); };
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && panel.classList.contains('open')) setOpen(false); });
+    })();
+  </script>
+  <script>
+    (function () {
       const b = document.getElementById('boot'); if (!b) return;
       if (document.documentElement.classList.contains('no-boot')) { b.remove(); return; }
       const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1225,5 +1280,6 @@
       b.addEventListener('click', end); b.addEventListener('touchstart', end, { passive: true }); window.addEventListener('keydown', end, { once: true });
     })();
   </script>
+  <a class="sound-tab" href="soundboard.html">🔊 Soundboard</a>
 </body>
 </html>
