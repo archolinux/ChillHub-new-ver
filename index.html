@@ -381,6 +381,15 @@
     #st-rm { background: rgba(255, 102, 196, 0.25); color: var(--text); }
     #st-msg { min-height: 18px; margin: 10px 2px 0; font-size: 13px; opacity: 0.85; }
 
+    #trail { position: fixed; inset: 0; z-index: 40; width: 100%; height: 100%; pointer-events: none; }
+    .st-check { display: flex; align-items: center; gap: 10px; font-size: 15px; cursor: pointer; }
+    .st-check input { width: 18px; height: 18px; accent-color: var(--pink); }
+    .st-swatches { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; }
+    .st-sw { width: 34px; height: 34px; padding: 0; border: 3px solid rgba(255, 255, 255, 0.75); border-radius: 50%; cursor: pointer; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3); }
+    .st-sw.on { outline: 3px solid var(--pink); outline-offset: 2px; }
+    .st-sw.rainbow { background: conic-gradient(#ff5e5e, #ffd54a, #5ef28b, #6ad8ff, #a78bfa, #ff66c4, #ff5e5e); }
+    input.st-sw[type="color"] { width: 40px; background: none; overflow: hidden; }
+
     /* ---------- boot screen (Windows 11 style) ---------- */
     #boot { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; overflow: hidden; background: #000; color: #fff; cursor: pointer; transition: opacity 0.6s ease, visibility 0.6s; }
     #boot.out { opacity: 0; visibility: hidden; }
@@ -431,6 +440,7 @@
   <button class="st-gear" id="st-gear" type="button" aria-label="Settings">⚙️</button>
 
   <canvas id="petals" aria-hidden="true"></canvas>
+  <canvas id="trail" aria-hidden="true"></canvas>
 
 
   <div class="clock" aria-label="Current time and date">
@@ -467,6 +477,9 @@
         <input type="file" id="st-file" accept="image/*" hidden>
       </div>
       <p id="st-msg" role="status"></p>
+      <h3>Mouse trail</h3>
+      <label class="st-check"><input type="checkbox" id="tr-on"> Show a trail behind my mouse</label>
+      <div class="st-swatches" id="tr-sw" aria-label="Trail color"></div>
     </section>
   </div>
 
@@ -1339,6 +1352,68 @@
       $('st-overlay').addEventListener('click', function (e) { if (e.target === $('st-overlay')) close(); });
       document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('st-overlay').hidden) close(); });
       build();
+    })();
+  </script>
+  <script>
+    (function () {
+      const cv = document.getElementById('trail'), ctx = cv.getContext('2d');
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const COLORS = ['#ff66c4', '#6ad8ff', '#5ef2b0', '#ffd54a', '#a78bfa', '#ffffff'];
+      let on = !reduce, color = '#ff66c4', pts = [], raf = 0, hue = 0, lx = null, ly = null;
+      try {
+        const o = localStorage.getItem('ch-trail'); if (o !== null) on = o === '1';
+        color = localStorage.getItem('ch-trail-c') || color;
+      } catch (e) {}
+      function save() { try { localStorage.setItem('ch-trail', on ? '1' : '0'); localStorage.setItem('ch-trail-c', color); } catch (e) {} }
+      function size() { cv.width = window.innerWidth; cv.height = window.innerHeight; }
+      size(); window.addEventListener('resize', size);
+      cv.style.display = on ? 'block' : 'none';
+
+      function loop(now) {
+        ctx.clearRect(0, 0, cv.width, cv.height);
+        pts = pts.filter(function (p) { return now - p.t < 650; });
+        for (let i = 0; i < pts.length; i++) {
+          const p = pts[i], k = 1 - (now - p.t) / 650;
+          ctx.globalAlpha = k * 0.9;
+          ctx.fillStyle = color === 'rainbow' ? 'hsl(' + p.h + ',90%,65%)' : color;
+          ctx.beginPath(); ctx.arc(p.x, p.y, 2 + 7 * k, 0, 6.2832); ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+        raf = pts.length ? requestAnimationFrame(loop) : 0;
+      }
+      function add(x, y) { pts.push({ x: x, y: y, t: performance.now(), h: hue }); hue = (hue + 7) % 360; if (pts.length > 140) pts.shift(); }
+
+      window.addEventListener('pointermove', function (e) {
+        if (!on) return;
+        if (lx !== null) {
+          const dx = e.clientX - lx, dy = e.clientY - ly, steps = Math.min(12, Math.floor(Math.hypot(dx, dy) / 7));
+          for (let i = 1; i <= steps; i++) add(lx + dx * i / (steps + 1), ly + dy * i / (steps + 1));
+        }
+        add(e.clientX, e.clientY); lx = e.clientX; ly = e.clientY;
+        if (!raf) raf = requestAnimationFrame(loop);
+      }, { passive: true });
+      window.addEventListener('pointerup', function () { lx = ly = null; });
+      document.addEventListener('pointerleave', function () { lx = ly = null; });
+
+      const box = document.getElementById('tr-on'), sw = document.getElementById('tr-sw');
+      function mark() {
+        sw.querySelectorAll('.st-sw').forEach(function (b) { b.classList.toggle('on', b.dataset.c === color); });
+      }
+      function mk(c, cls) {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'st-sw ' + (cls || ''); b.dataset.c = c; b.title = c === 'rainbow' ? 'Rainbow' : c;
+        if (!cls) b.style.background = c;
+        b.onclick = function () { color = c; save(); mark(); }; return b;
+      }
+      COLORS.forEach(function (c) { sw.appendChild(mk(c)); });
+      sw.appendChild(mk('rainbow', 'rainbow'));
+      const pick = document.createElement('input'); pick.type = 'color'; pick.className = 'st-sw'; pick.title = 'Pick your own color'; pick.value = /^#[0-9a-f]{6}$/i.test(color) ? color : '#ff66c4';
+      pick.oninput = function () { color = pick.value; save(); mark(); };
+      sw.appendChild(pick);
+      box.checked = on; mark();
+      box.onchange = function () {
+        on = box.checked; save(); cv.style.display = on ? 'block' : 'none';
+        if (!on) { pts = []; ctx.clearRect(0, 0, cv.width, cv.height); lx = ly = null; }
+      };
     })();
   </script>
   <script>
