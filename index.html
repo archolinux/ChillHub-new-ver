@@ -537,9 +537,10 @@
       { name: 'The MAFIOSO', url: '#chat',                         external: false, icon: 'icons/discord.jpg', fallback: 'chat',      keywords: 'chat server community discord talk friends mafiso mafioso' },
       { name: 'Geometry Dash', url: 'geo.html',                       external: false, icon: 'icons/geo.png', fallback: 'geodash',   keywords: 'geo game geometry dash' },
       { name: 'Opium',         url: 'https://s3.amazonaws.com/opiumbest/study', external: true,  icon: 'icons/moon.png', fallback: 'opium',     keywords: 'opium study' },
-      { name: 'Minecraft', url: 'indexminecraft.html', external: false, icon: 'icons/minecraft.jpeg', fallback: 'game', keywords: 'minecraft game' },
+      { name: 'Undertale', url: 'undertale.html', external: false, icon: 'icons/undertale.png', fallback: 'game', keywords: 'undertale game' },
       { name: 'Deltarune', url: 'deltarune.html', external: false, icon: 'icons/deltarune.png', fallback: 'game', keywords: 'deltarune game' },
-      { name: 'GTA 3', url: 'gta 3.html', external: false, icon: 'icons/gta.png', fallback: 'game', keywords: 'gta game' }
+      { name: 'GTA 3', url: 'gta 3.html', external: false, icon: 'icons/gta.png', fallback: 'game', keywords: 'gta game' },
+      { name: 'Minecraft', url: 'Minecraft/indexminecraft.html', external: false, icon: 'icons/minecraft.jpeg', fallback: 'game', keywords: 'minecraft game' }
     ];
 
     /* Icons are drawn as simple SVGs. To use your own image
@@ -1454,7 +1455,10 @@
          To announce an update: add a new entry at the TOP of this list with a NEW version.
          Everyone who opens the site will see it once, right after the boot screen.
          If you don't change the version, nobody sees it again. */
-           const CHANGELOG = [
+      const CHANGELOG = [
+        { version: '3.4', title: 'Minecraft', date: 'Dec 29, 2026', items: [
+          '⛏️ Added a Minecraft game tile'
+        ] },
         { version: '3.3', title: 'Snow, Santa hat and mouse trail', date: 'Dec 28, 2026', items: [
           '❄️ Snow now falls instead of cherry petals',
           '🎅 A Santa hat on top of the C in the logo',
