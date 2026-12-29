@@ -393,6 +393,14 @@
     .cap { position: relative; display: inline-block; }
     .hat { position: absolute; left: -0.16em; top: -0.36em; width: 0.8em; height: auto; transform: rotate(-16deg); pointer-events: none; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.35)); }
 
+    .cl-overlay { z-index: 22; }
+    .cl-entry { margin: 12px 0; padding: 12px 16px; border-radius: 18px; background: rgba(255, 102, 196, 0.12); }
+    .cl-entry.latest { background: rgba(255, 102, 196, 0.24); border: 2px solid var(--pink-soft); }
+    .cl-entry h4 { margin: 0 0 6px; font-size: 16px; }
+    .cl-entry h4 small { margin-left: 8px; font-weight: normal; opacity: 0.7; }
+    .cl-entry ul { margin: 0; padding-left: 20px; line-height: 1.5; font-size: 14px; }
+    .cl-new { display: inline-block; margin-left: 8px; padding: 1px 9px; border-radius: 10px; background: var(--pink); color: #fff; font-size: 11px; font-weight: bold; vertical-align: 2px; }
+
     /* ---------- boot screen (Windows 11 style) ---------- */
     #boot { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; overflow: hidden; background: #000; color: #fff; cursor: pointer; transition: opacity 0.6s ease, visibility 0.6s; }
     #boot.out { opacity: 0; visibility: hidden; }
@@ -483,6 +491,16 @@
       <h3>Mouse trail</h3>
       <label class="st-check"><input type="checkbox" id="tr-on"> Show a trail behind my mouse</label>
       <div class="st-swatches" id="tr-sw" aria-label="Trail color"></div>
+      <h3>Update log</h3>
+      <div class="st-row"><button id="st-log" type="button">📜 View update log</button></div>
+    </section>
+  </div>
+
+  <div class="st-overlay cl-overlay" id="cl-overlay" hidden>
+    <section class="st-panel" role="dialog" aria-label="What’s new">
+      <header><strong>What’s new</strong><button class="st-x" id="cl-x" type="button" aria-label="Close update log">✕</button></header>
+      <div id="cl-body"></div>
+      <div class="st-row"><button id="cl-ok" type="button">Got it!</button></div>
     </section>
   </div>
 
@@ -1428,6 +1446,70 @@
         on = box.checked; save(); cv.style.display = on ? 'block' : 'none';
         if (!on) { pts = []; ctx.clearRect(0, 0, cv.width, cv.height); lx = ly = null; }
       };
+    })();
+  </script>
+  <script>
+    (function () {
+      /* UPDATE LOG.
+         To announce an update: add a new entry at the TOP of this list with a NEW version.
+         Everyone who opens the site will see it once, right after the boot screen.
+         If you don't change the version, nobody sees it again. */
+      const CHANGELOG = [
+        { version: '3.3', title: 'Snow, Santa hat and mouse trail', date: 'Dec 28, 2026', items: [
+          '❄️ Snow now falls instead of cherry petals',
+          ' A Santa hat on top of the C in the logo',
+          '✨ A mouse trail that follows your cursor. Change its color in Settings',
+          '📜 This update log, which shows up whenever there’s something new'
+          'Added wallpapers and settings to change trail color and'
+        ] },
+        { version: '3.2', title: 'Discord final', date: 'Dec 2026', items: [
+          'added admins and a mod log with a place ti mute, kick and ban and add other people',
+          'added admin only chats and reports'
+        ] },
+        { version: '3.1', title: 'improving Discord', date: 'Dec 2026', items: [
+          'we added nickname and name requests',
+          'Added winter countdown and clock',
+        ] },
+        { version: '3.0', title: 'We added Discord!!', date: 'Nov 2026', items: [
+          'Added Discord',
+          'added in the new layout by jaxon and aaron',
+          'improved geo',
+          'And added a blacklist and whitelist via email',
+        ] }
+      ];
+
+      const $ = function (id) { return document.getElementById(id); };
+      const latest = CHANGELOG[0].version;
+
+      function render() {
+        const body = $('cl-body'); body.textContent = '';
+        CHANGELOG.forEach(function (e, i) {
+          const box = document.createElement('div'); box.className = 'cl-entry' + (i === 0 ? ' latest' : '');
+          const h = document.createElement('h4'); h.textContent = 'v' + e.version + ' · ' + e.title;
+          if (i === 0) { const n = document.createElement('span'); n.className = 'cl-new'; n.textContent = 'NEW'; h.appendChild(n); }
+          if (e.date) { const d = document.createElement('small'); d.textContent = e.date; h.appendChild(d); }
+          const ul = document.createElement('ul');
+          e.items.forEach(function (t) { const li = document.createElement('li'); li.textContent = t; ul.appendChild(li); });
+          box.append(h, ul); body.appendChild(box);
+        });
+      }
+      function open() { render(); $('cl-overlay').hidden = false; $('cl-body').parentElement.scrollTop = 0; }
+      function close() {
+        $('cl-overlay').hidden = true;
+        try { localStorage.setItem('ch-seen-version', latest); } catch (e) {}
+      }
+      $('cl-ok').onclick = close; $('cl-x').onclick = close;
+      $('cl-overlay').addEventListener('click', function (e) { if (e.target === $('cl-overlay')) close(); });
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('cl-overlay').hidden) close(); });
+      $('st-log').onclick = function () { $('st-overlay').hidden = true; open(); };
+
+      let seen = null; try { seen = localStorage.getItem('ch-seen-version'); } catch (e) {}
+      if (seen !== latest) {
+        (function wait(tries) {
+          const b = $('boot');
+          if (!b || b.classList.contains('out') || tries > 40) open(); else setTimeout(function () { wait(tries + 1); }, 300);
+        })(0);
+      }
     })();
   </script>
   <script>
