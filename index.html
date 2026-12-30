@@ -401,6 +401,13 @@
     .cl-entry ul { margin: 0; padding-left: 20px; line-height: 1.5; font-size: 14px; }
     .cl-new { display: inline-block; margin-left: 8px; padding: 1px 9px; border-radius: 10px; background: var(--pink); color: #fff; font-size: 11px; font-weight: bold; vertical-align: 2px; }
 
+    .sq-grid { position: fixed; inset: 0; z-index: 2; pointer-events: none; background-image: linear-gradient(rgba(255, 255, 255, 0.09) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.09) 1px, transparent 1px); background-size: 24px 24px; }
+    :root[data-theme="light"] .sq-grid { background-image: linear-gradient(rgba(110, 30, 90, 0.07) 1px, transparent 1px), linear-gradient(90deg, rgba(110, 30, 90, 0.07) 1px, transparent 1px); }
+    .sq-grid.off { display: none; }
+    #tr-style { margin-top: 10px; }
+    #tr-style button { background: rgba(255, 102, 196, 0.25); color: var(--text); }
+    #tr-style button.on { background: var(--pink); color: #fff; }
+
     /* ---------- boot screen (Windows 11 style) ---------- */
     #boot { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; overflow: hidden; background: #000; color: #fff; cursor: pointer; transition: opacity 0.6s ease, visibility 0.6s; }
     #boot.out { opacity: 0; visibility: hidden; }
@@ -450,6 +457,7 @@
   <div class="wallpaper custom" id="wp-custom" aria-hidden="true"></div>
   <button class="st-gear" id="st-gear" type="button" aria-label="Settings">⚙️</button>
 
+  <div class="sq-grid" id="sq-grid" aria-hidden="true"></div>
   <canvas id="petals" aria-hidden="true"></canvas>
   <canvas id="trail" aria-hidden="true"></canvas>
 
@@ -490,7 +498,9 @@
       <p id="st-msg" role="status"></p>
       <h3>Mouse trail</h3>
       <label class="st-check"><input type="checkbox" id="tr-on"> Show a trail behind my mouse</label>
+      <div class="st-row" id="tr-style"><button type="button" data-s="squares">▦ Squares</button><button type="button" data-s="dots">● Dots</button></div>
       <div class="st-swatches" id="tr-sw" aria-label="Trail color"></div>
+      <label class="st-check" style="margin-top:14px"><input type="checkbox" id="sq-on"> Show a square pattern over the wallpaper</label>
       <h3>Update log</h3>
       <div class="st-row"><button id="st-log" type="button">📜 View update log</button></div>
     </section>
@@ -1392,45 +1402,79 @@
       const cv = document.getElementById('trail'), ctx = cv.getContext('2d');
       const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       const COLORS = ['#ff66c4', '#6ad8ff', '#5ef2b0', '#ffd54a', '#a78bfa', '#ffffff'];
-      let on = !reduce, color = '#ff66c4', pts = [], raf = 0, hue = 0, lx = null, ly = null;
+      const CELL = 24, FADE = 900;
+      let on = !reduce, color = '#ff66c4', style = 'squares', grid = true, pts = [], cells = new Map(), raf = 0, hue = 0, lx = null, ly = null;
       try {
         const o = localStorage.getItem('ch-trail'); if (o !== null) on = o === '1';
         color = localStorage.getItem('ch-trail-c') || color;
+        style = localStorage.getItem('ch-trail-s') || style;
+        const g = localStorage.getItem('ch-grid'); if (g !== null) grid = g === '1';
       } catch (e) {}
-      function save() { try { localStorage.setItem('ch-trail', on ? '1' : '0'); localStorage.setItem('ch-trail-c', color); } catch (e) {} }
+      function save() { try { localStorage.setItem('ch-trail', on ? '1' : '0'); localStorage.setItem('ch-trail-c', color); localStorage.setItem('ch-trail-s', style); localStorage.setItem('ch-grid', grid ? '1' : '0'); } catch (e) {} }
       function size() { cv.width = window.innerWidth; cv.height = window.innerHeight; }
       size(); window.addEventListener('resize', size);
       cv.style.display = on ? 'block' : 'none';
+      const gridEl = document.getElementById('sq-grid'); gridEl.classList.toggle('off', !grid);
+
+      function paint(c, i) { return color === 'rainbow' ? 'hsl(' + ((c ? c.h : i) % 360) + ',90%,65%)' : color; }
 
       function loop(now) {
         ctx.clearRect(0, 0, cv.width, cv.height);
         pts = pts.filter(function (p) { return now - p.t < 650; });
         for (let i = 0; i < pts.length; i++) {
           const p = pts[i], k = 1 - (now - p.t) / 650;
-          ctx.globalAlpha = k * 0.9;
-          ctx.fillStyle = color === 'rainbow' ? 'hsl(' + p.h + ',90%,65%)' : color;
+          ctx.globalAlpha = k * 0.9; ctx.fillStyle = paint(p, 0);
           ctx.beginPath(); ctx.arc(p.x, p.y, 2 + 7 * k, 0, 6.2832); ctx.fill();
         }
+        cells.forEach(function (c, key) {
+          const age = now - c.t;
+          if (age > FADE) { cells.delete(key); return; }
+          ctx.globalAlpha = (1 - age / FADE) * c.a * c.r; ctx.fillStyle = paint(c, 0);
+          ctx.fillRect(c.i * CELL + 1, c.j * CELL + 1, CELL - 1, CELL - 1);
+        });
         ctx.globalAlpha = 1;
-        raf = pts.length ? requestAnimationFrame(loop) : 0;
+        raf = (pts.length || cells.size) ? requestAnimationFrame(loop) : 0;
       }
-      function add(x, y) { pts.push({ x: x, y: y, t: performance.now(), h: hue }); hue = (hue + 7) % 360; if (pts.length > 140) pts.shift(); }
+      function addDot(x, y) { pts.push({ x: x, y: y, t: performance.now(), h: hue }); hue = (hue + 7) % 360; if (pts.length > 140) pts.shift(); }
+      function put(i, j, a) {
+        const k = i + ',' + j, c = cells.get(k), now = performance.now();
+        if (c && c.a >= a) { c.t = now; return; }
+        cells.set(k, { i: i, j: j, t: now, a: a, h: hue, r: 0.7 + Math.random() * 0.3 });
+      }
+      function light(x, y) {
+        const cx = Math.floor(x / CELL), cy = Math.floor(y / CELL);
+        put(cx, cy, 1);
+        for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) { if ((di || dj) && Math.random() < 0.28) put(cx + di, cy + dj, 0.45); }
+        hue = (hue + 5) % 360;
+        if (cells.size > 500) cells.delete(cells.keys().next().value);
+      }
 
       window.addEventListener('pointermove', function (e) {
         if (!on) return;
-        if (lx !== null) {
-          const dx = e.clientX - lx, dy = e.clientY - ly, steps = Math.min(12, Math.floor(Math.hypot(dx, dy) / 7));
-          for (let i = 1; i <= steps; i++) add(lx + dx * i / (steps + 1), ly + dy * i / (steps + 1));
+        if (style === 'squares') {
+          if (lx !== null) {
+            const dx = e.clientX - lx, dy = e.clientY - ly, steps = Math.min(40, Math.floor(Math.hypot(dx, dy) / 10));
+            for (let i = 1; i <= steps; i++) light(lx + dx * i / (steps + 1), ly + dy * i / (steps + 1));
+          }
+          light(e.clientX, e.clientY);
+        } else {
+          if (lx !== null) {
+            const dx = e.clientX - lx, dy = e.clientY - ly, steps = Math.min(12, Math.floor(Math.hypot(dx, dy) / 7));
+            for (let i = 1; i <= steps; i++) addDot(lx + dx * i / (steps + 1), ly + dy * i / (steps + 1));
+          }
+          addDot(e.clientX, e.clientY);
         }
-        add(e.clientX, e.clientY); lx = e.clientX; ly = e.clientY;
+        lx = e.clientX; ly = e.clientY;
         if (!raf) raf = requestAnimationFrame(loop);
       }, { passive: true });
       window.addEventListener('pointerup', function () { lx = ly = null; });
       document.addEventListener('pointerleave', function () { lx = ly = null; });
 
-      const box = document.getElementById('tr-on'), sw = document.getElementById('tr-sw');
+      const box = document.getElementById('tr-on'), sw = document.getElementById('tr-sw'), sq = document.getElementById('sq-on');
+      const styleBtns = document.querySelectorAll('#tr-style button');
       function mark() {
         sw.querySelectorAll('.st-sw').forEach(function (b) { b.classList.toggle('on', b.dataset.c === color); });
+        styleBtns.forEach(function (b) { b.classList.toggle('on', b.dataset.s === style); });
       }
       function mk(c, cls) {
         const b = document.createElement('button'); b.type = 'button'; b.className = 'st-sw ' + (cls || ''); b.dataset.c = c; b.title = c === 'rainbow' ? 'Rainbow' : c;
@@ -1442,11 +1486,13 @@
       const pick = document.createElement('input'); pick.type = 'color'; pick.className = 'st-sw'; pick.title = 'Pick your own color'; pick.value = /^#[0-9a-f]{6}$/i.test(color) ? color : '#ff66c4';
       pick.oninput = function () { color = pick.value; save(); mark(); };
       sw.appendChild(pick);
-      box.checked = on; mark();
+      styleBtns.forEach(function (b) { b.onclick = function () { style = b.dataset.s; save(); mark(); }; });
+      box.checked = on; sq.checked = grid; mark();
       box.onchange = function () {
         on = box.checked; save(); cv.style.display = on ? 'block' : 'none';
-        if (!on) { pts = []; ctx.clearRect(0, 0, cv.width, cv.height); lx = ly = null; }
+        if (!on) { pts = []; cells.clear(); ctx.clearRect(0, 0, cv.width, cv.height); lx = ly = null; }
       };
+      sq.onchange = function () { grid = sq.checked; save(); gridEl.classList.toggle('off', !grid); };
     })();
   </script>
   <script>
@@ -1456,6 +1502,11 @@
          Everyone who opens the site will see it once, right after the boot screen.
          If you don't change the version, nobody sees it again. */
       const CHANGELOG = [
+        { version: '3.5', title: 'Square mouse trail', date: 'Dec 29, 2026', items: [
+          '🟪 A new mouse trail that lights up little squares as you move',
+          '🔲 A faint square pattern over the wallpaper',
+          '⚙️ Switch between squares and dots, or turn the pattern off, in Settings'
+        ] },
         { version: '3.4', title: 'Minecraft', date: 'Dec 29, 2026', items: [
           '⛏️ Added a Minecraft game tile'
         ] },
