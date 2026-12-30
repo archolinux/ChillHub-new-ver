@@ -26,8 +26,8 @@ app.use((req, res) => {
 const server = createServer();
 
 server.on("request", (req, res) => {
-	res.setHeader("Cross-Origin-Opener-Policy", "same-origin");
-	res.setHeader("Cross-Origin-Embedder-Policy", "require-corp");
+	res.setHeader("Cross-Origin-Opener-Policy", "same-origin-allow-popups");
+	res.setHeader("Cross-Origin-Embedder-Policy", "unsafe-none");
 	app(req, res);
 });
 server.on("upgrade", (req, socket, head) => {
