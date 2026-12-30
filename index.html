@@ -408,6 +408,23 @@
     #tr-style button { background: rgba(255, 102, 196, 0.25); color: var(--text); }
     #tr-style button.on { background: var(--pink); color: #fff; }
 
+    .gm-tab { position: fixed; left: 0; top: 50%; transform: translateY(-50%); z-index: 5; padding: 16px 9px 16px 11px; border: 3px solid var(--pink-soft); border-left: 0; border-radius: 0 18px 18px 0; background: var(--tile); color: var(--text); font: inherit; font-weight: bold; font-size: 15px; writing-mode: vertical-rl; cursor: pointer; box-shadow: 4px 0 18px rgba(255, 102, 196, 0.4); transition: padding 0.2s ease; }
+    .gm-tab:hover, .gm-tab:focus-visible { padding-left: 17px; }
+    .gm-back { position: fixed; inset: 0; z-index: 15; background: rgba(20, 10, 26, 0.4); opacity: 0; visibility: hidden; transition: opacity 0.25s ease, visibility 0.25s; }
+    .gm-back.open { opacity: 1; visibility: visible; }
+    .gm-panel { position: fixed; left: 0; top: 0; bottom: 0; z-index: 16; width: min(380px, 92vw); padding: 18px 18px 24px; overflow-y: auto; border: 6px solid var(--pink-soft); border-left: 0; border-radius: 0 32px 32px 0; background: var(--tile); color: var(--text); box-shadow: 0 0 40px rgba(255, 102, 196, 0.45); transform: translateX(-105%); transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0.35s; visibility: hidden; }
+    .gm-panel.open { transform: none; visibility: visible; }
+    .gm-panel header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .gm-panel header strong { font-family: 'Lobster', cursive; font-weight: normal; font-size: 30px; }
+    .gm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 12px; }
+    .gm-card { display: grid; justify-items: center; align-content: start; gap: 8px; min-height: 112px; padding: 14px 8px; border: 3px solid var(--pink-soft); border-radius: 20px; background: var(--input-bg); color: var(--text); font: inherit; font-size: 14px; font-weight: bold; text-align: center; text-decoration: none; cursor: pointer; transition: transform 0.15s ease; }
+    .gm-card:hover, .gm-card:focus-visible { transform: translateY(-3px); }
+    .gm-card svg, .gm-card img { width: 44px; height: 44px; object-fit: contain; }
+    .gm-card .plus { font-size: 34px; line-height: 44px; opacity: 0.6; }
+    .gm-card small { display: block; font-weight: normal; font-size: 11px; opacity: 0.65; }
+    .gm-card.empty { border-style: dashed; opacity: 0.7; cursor: default; }
+    .gm-card.empty:hover { transform: none; }
+
     /* ---------- boot screen (Windows 11 style) ---------- */
     #boot { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; overflow: hidden; background: #000; color: #fff; cursor: pointer; transition: opacity 0.6s ease, visibility 0.6s; }
     #boot.out { opacity: 0; visibility: hidden; }
@@ -1502,12 +1519,15 @@
          Everyone who opens the site will see it once, right after the boot screen.
          If you don't change the version, nobody sees it again. */
       const CHANGELOG = [
-        { version: '3.5', title: 'Square mouse trail', date: 'Dec 29, 2026', items: [
+        { version: '3.4.3', title: 'Games tab', date: 'Dec 29, 2026', items: [
+          '🎮 A Games tab on the left side. Click it to open a panel of games'
+        ] },
+        { version: '3.4.2', title: 'Square mouse trail', date: 'Dec 29, 2026', items: [
           '🟪 A new mouse trail that lights up little squares as you move',
           '🔲 A faint square pattern over the wallpaper',
           '⚙️ Switch between squares and dots, or turn the pattern off, in Settings'
         ] },
-        { version: '3.4', title: 'Minecraft', date: 'Dec 29, 2026', items: [
+        { version: '3.4.1', title: 'Minecraft', date: 'Dec 29, 2026', items: [
           '⛏️ Added a Minecraft game tile'
         ] },
         { version: '3.3', title: 'Snow, Santa hat and mouse trail', date: 'Dec 28, 2026', items: [
@@ -1569,6 +1589,55 @@
   </script>
   <script>
     (function () {
+      /* YOUR GAMES.
+         Each line is one game card. Replace a placeholder line with a real game:
+           name:     the label under the card
+           url:      the game's page or link  (leave as '#' to keep it an empty slot)
+           icon:     optional picture, like 'icons/mygame.png' (a controller shows if you leave it out)
+           external: true opens the game in a new tab
+         To add more slots, copy any line. Keep a comma after every line except the last one. */
+      const GAMES = [
+        { name: 'Game slot 1', url: '#' },
+        { name: 'Game slot 2', url: '#' },
+        { name: 'Game slot 3', url: '#' },
+        { name: 'Game slot 4', url: '#' },
+        { name: 'Game slot 5', url: '#' },
+        { name: 'Game slot 6', url: '#' }
+      ];
+
+      const $ = function (id) { return document.getElementById(id); };
+      const tab = $('gm-tab'), panel = $('gm-panel'), back = $('gm-back'), grid = $('gm-grid');
+
+      GAMES.forEach(function (g) {
+        const empty = !g.url || g.url === '#';
+        const el = document.createElement(empty ? 'div' : 'a');
+        el.className = 'gm-card' + (empty ? ' empty' : '');
+        if (empty) el.setAttribute('aria-label', g.name + ' (empty slot)');
+        else { el.href = g.url; if (g.external) { el.target = '_blank'; el.rel = 'noopener noreferrer'; } }
+        if (empty) {
+          const plus = document.createElement('span'); plus.className = 'plus'; plus.textContent = '＋'; el.appendChild(plus);
+        } else if (g.icon && /\.(png|jpe?g|gif|webp|svg)$/i.test(g.icon)) {
+          const img = document.createElement('img'); img.src = g.icon; img.alt = '';
+          img.onerror = function () { img.remove(); el.insertAdjacentHTML('afterbegin', ICONS.game); };
+          el.appendChild(img);
+        } else el.insertAdjacentHTML('afterbegin', ICONS.game);
+        const label = document.createElement('span'); label.textContent = g.name;
+        if (empty) { const s = document.createElement('small'); s.textContent = 'Empty slot'; label.appendChild(s); }
+        el.appendChild(label); grid.appendChild(el);
+      });
+
+      function setOpen(on) {
+        panel.classList.toggle('open', on); back.classList.toggle('open', on);
+        tab.setAttribute('aria-expanded', String(on));
+      }
+      tab.onclick = function () { setOpen(!panel.classList.contains('open')); };
+      back.onclick = function () { setOpen(false); };
+      $('gm-x').onclick = function () { setOpen(false); };
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && panel.classList.contains('open')) setOpen(false); });
+    })();
+  </script>
+  <script>
+    (function () {
       const b = document.getElementById('boot'); if (!b) return;
       if (document.documentElement.classList.contains('no-boot')) { b.remove(); return; }
       const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1582,6 +1651,12 @@
       b.addEventListener('click', end); b.addEventListener('touchstart', end, { passive: true }); window.addEventListener('keydown', end, { once: true });
     })();
   </script>
+  <button class="gm-tab" id="gm-tab" type="button" aria-expanded="false" aria-controls="gm-panel">🎮 Games</button>
+  <div class="gm-back" id="gm-back"></div>
+  <aside class="gm-panel" id="gm-panel" aria-label="Games">
+    <header><strong>Games</strong><button class="st-x" id="gm-x" type="button" aria-label="Close games">✕</button></header>
+    <div class="gm-grid" id="gm-grid"></div>
+  </aside>
   <a class="sound-tab" href="soundboard.html">🔊 Soundboard</a>
 </body>
 </html>
