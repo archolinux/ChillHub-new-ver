@@ -1,278 +1,1703 @@
 <!DOCTYPE html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Chill Hub 2.0</title>
-    <link href="https://googleapis.com" rel="stylesheet">
-    <style>
-      body {
-        background-color: #190f1e;
-        background-image: linear-gradient(rgba(15, 10, 20, 0.45), rgba(15, 10, 20, 0.55)), url('bg.gif');
-        background-size: cover;
-        background-position: center;
-        background-repeat: no-repeat;
-        background-attachment: fixed;
-        color: #ffffff;
-        font-family: 'Trebuchet MS', sans-serif;
-        text-align: center;
-        margin: 0;
-        padding: 30px 15px;
-        min-height: 100vh;
-      }
-      .header {
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 12px;
-        margin-bottom: 10px;
-      }
-      h1 {
-        font-family: 'Lobster', cursive;
-        font-size: 64px;
-        font-weight: normal;
-        color: #ffffff;
-        margin: 0;
-        display: flex;
-        align-items: center;
-        gap: 14px;
-        text-shadow: 0 0 12px rgba(255, 105, 180, 0.9), 2px 3px 6px rgba(0, 0, 0, 0.5);
-      }
-      .hub-box {
-        background-color: #ff66c4;
-        color: #ffffff;
-        padding: 4px 22px 10px 18px;
-        border-radius: 16px;
-        box-shadow: 0 4px 18px rgba(255, 102, 196, 0.6);
-        display: inline-block;
-      }
-      .version-badge {
-        background-color: #ff69b4;
-        color: #ffffff;
-        font-size: 16px;
-        font-weight: bold;
-        padding: 6px 14px;
-        border-radius: 20px;
-        box-shadow: 0 0 10px #ff69b4;
-      }
-      .live-badge {
-        background-color: rgba(25, 15, 30, 0.9);
-        border: 1px solid #00e676;
-        color: #00e676;
-        font-size: 14px;
-        font-weight: bold;
-        padding: 6px 14px;
-        border-radius: 20px;
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        box-shadow: 0 0 10px rgba(0, 230, 118, 0.3);
-      }
-      .pulse-dot {
-        width: 9px;
-        height: 9px;
-        background-color: #00e676;
-        border-radius: 50%;
-        animation: pulse 1.5s infinite;
-      }
-      @keyframes pulse {
-        0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(0, 230, 118, 0.7); }
-        70% { transform: scale(1); box-shadow: 0 0 0 6px rgba(0, 230, 118, 0); }
-        100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(0, 230, 118, 0); }
-      }
-      .top-btn {
-        background-color: #8a2be2;
-        color: #ffffff;
-        padding: 7px 16px;
-        border-radius: 20px;
-        text-decoration: none;
-        font-weight: bold;
-        font-size: 14px;
-        border: none;
-        cursor: pointer;
-        box-shadow: 0 0 12px #8a2be2;
-        transition: transform 0.2s, box-shadow 0.2s;
-      }
-      .top-btn:hover {
-        transform: scale(1.05);
-        box-shadow: 0 0 18px #ff66c4;
-      }
-      .subtitle {
-        color: #ffe4e1;
-        text-shadow: 1px 1px 4px #000000;
-        font-size: 18px;
-        margin-top: 8px;
-        margin-bottom: 25px;
-      }
-      .game-bar {
-        display: flex;
-        justify-content: center;
-        flex-wrap: wrap;
-        gap: 12px;
-        margin-bottom: 25px;
-      }
-      .game-tab {
-        background-color: rgba(35, 20, 45, 0.9);
-        color: #ffb7c5;
-        border: 2px solid #ffb7c5;
-        padding: 10px 20px;
-        border-radius: 25px;
-        font-size: 16px;
-        font-weight: bold;
-        cursor: pointer;
-        transition: 0.2s;
-      }
-      .game-tab:hover, .game-tab.active {
-        background-color: #ffb7c5;
-        color: #1a0f24;
-        box-shadow: 0 0 15px #ff69b4;
-      }
-      .game-container {
-        background-color: rgba(25, 15, 30, 0.92);
-        border: 2px solid #ffb7c5;
-        box-shadow: 0 0 25px rgba(255, 105, 180, 0.5);
-        border-radius: 16px;
-        max-width: 900px;
-        margin: 0 auto 30px auto;
-        padding: 25px;
-      }
-      .game-title {
-        color: #ffd700;
-        text-shadow: 0 0 10px rgba(255, 215, 0, 0.5);
-        font-size: 26px;
-        margin-top: 0;
-        margin-bottom: 15px;
-      }
-      iframe {
-        width: 100%;
-        height: 540px;
-        border: 2px solid #ff69b4;
-        border-radius: 10px;
-        background-color: #000000;
-      }
-      .play-btn {
-        display: inline-block;
-        margin-top: 18px;
-        padding: 12px 28px;
-        background: linear-gradient(90deg, #ff69b4, #ffb7c5);
-        color: #1a0f24;
-        font-weight: bold;
-        text-decoration: none;
-        border-radius: 30px;
-        font-size: 16px;
-        box-shadow: 0 0 15px rgba(255, 105, 180, 0.5);
-        transition: transform 0.2s;
-      }
-      .play-btn:hover {
-        transform: scale(1.05);
-      }
-      .updates-box {
-        background-color: rgba(25, 15, 30, 0.92);
-        border: 1px solid #ffb7c5;
-        border-radius: 12px;
-        max-width: 900px;
-        margin: 0 auto;
-        padding: 18px 25px;
-        text-align: left;
-      }
-      .updates-box h3 {
-        color: #ffb7c5;
-        margin-top: 0;
-        margin-bottom: 10px;
-      }
-      .updates-box ul {
-        color: #ffe4e1;
-        margin: 0;
-        padding-left: 20px;
-        line-height: 1.6;
-      }
-    </style>
-  </head>
-  <body>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chill Hub</title>
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Lobster&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --pink: #ff66c4;
+      --pink-soft: #ffa6dc;
+      --overlay-light: linear-gradient(transparent, transparent);
+      --overlay-dark: linear-gradient(rgba(20, 10, 26, 0.35), rgba(20, 10, 26, 0.5));
+      --frame-fill: rgba(20, 10, 26, 0.38);
+      --text: #ffffff;
+      --tile: rgba(18, 10, 24, 0.88);
+      --input-bg: rgba(14, 8, 18, 0.85);
+      --input-text: #ffe4f3;
+      --input-hint: rgba(255, 228, 243, 0.55);
+      --logo-glow: 0 0 14px rgba(255, 102, 196, 0.85), 2px 3px 6px rgba(0, 0, 0, 0.5);
+    }
+    :root[data-theme="light"] {
+      --frame-fill: rgba(255, 240, 248, 0.34);
+      --text: #3b1030;
+      --tile: rgba(255, 255, 255, 0.92);
+      --input-bg: rgba(255, 255, 255, 0.92);
+      --input-text: #3b1030;
+      --input-hint: rgba(59, 16, 48, 0.5);
+      --logo-glow: 0 0 10px rgba(255, 102, 196, 0.5), 2px 3px 6px rgba(120, 30, 90, 0.25);
+    }
 
-    <div class="header">
-      <h1>Chill <span class="hub-box">Hub</span></h1>
-      <span class="version-badge">v2.0</span>
-      <div class="live-badge">
-        <span class="pulse-dot"></span>
-        <span>ONLINE • Visits: <span id="visit-count">1</span></span>
+    * { box-sizing: border-box; }
+
+    html, body { height: 100%; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px 16px;
+      font-family: 'Trebuchet MS', 'Segoe UI', sans-serif;
+      color: var(--text);
+      background-color: #2a1330;
+    }
+
+    /* ---------- wallpapers (one per mode, they crossfade) ---------- */
+    .wallpaper {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      opacity: 0;
+      transition: opacity 0.6s ease;
+    }
+    .wallpaper.light {
+      background-image: var(--overlay-light), url('bg-light.gif'), linear-gradient(135deg, #ffd9ef, #ffa6dc);
+    }
+    .wallpaper.dark {
+      background-image: var(--overlay-dark), url('bg-dark.gif'), linear-gradient(135deg, #3a1740, #6b2a5c 55%, #2a1330);
+    }
+    :root[data-theme="light"] .wallpaper.light { opacity: 1; }
+    :root[data-theme="dark"] .wallpaper.dark { opacity: 1; }
+
+    /* ---------- theme toggle ---------- */
+    .theme-toggle {
+      position: fixed;
+      top: 18px;
+      right: 18px;
+      width: 66px;
+      height: 34px;
+      border: none;
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.85);
+      cursor: pointer;
+      padding: 0;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+      z-index: 5;
+    }
+    .theme-toggle .knob {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #2a1330;
+      display: grid;
+      place-items: center;
+      transition: transform 0.25s ease, background 0.25s ease;
+    }
+    .theme-toggle .knob svg { width: 16px; height: 16px; }
+    .theme-toggle .moon { display: block; }
+    .theme-toggle .sun { display: none; }
+    :root[data-theme="light"] .theme-toggle .knob { transform: translateX(32px); background: #ff9ad5; }
+    :root[data-theme="light"] .theme-toggle .moon { display: none; }
+    :root[data-theme="light"] .theme-toggle .sun { display: block; }
+
+    /* ---------- falling snow ---------- */
+    #petals {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    /* ---------- clock (top left) ---------- */
+    .clock {
+      position: fixed;
+      top: 18px;
+      left: 18px;
+      padding: 7px 16px 8px;
+      border-radius: 18px;
+      background: var(--tile);
+      color: var(--text);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+      line-height: 1.15;
+      text-align: left;
+      z-index: 5;
+    }
+    .clock .time { display: block; font-size: 20px; font-weight: bold; }
+    .clock .date { display: block; font-size: 12.5px; opacity: 0.8; }
+
+    /* ---------- main frame ---------- */
+    .frame {
+      width: 100%;
+      max-width: 880px;
+      border: 10px solid var(--pink-soft);
+      border-radius: 56px;
+      background: var(--frame-fill);
+      -webkit-backdrop-filter: blur(6px);
+      backdrop-filter: blur(6px);
+      padding: clamp(28px, 6vw, 64px) clamp(18px, 5vw, 56px);
+      text-align: center;
+      box-shadow: 0 0 40px rgba(255, 102, 196, 0.35);
+    }
+
+    .logo {
+      margin: 0 0 clamp(10px, 2vw, 16px);
+      font-family: 'Lobster', cursive;
+      font-weight: normal;
+      font-size: clamp(52px, 11vw, 96px);
+      line-height: 1;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 0.25em;
+      text-shadow: var(--logo-glow);
+    }
+    .logo .hub {
+      background: var(--pink);
+      color: #fff;
+      padding: 0.04em 0.28em 0.14em 0.2em;
+      border-radius: 0.32em;
+      box-shadow: 0 4px 20px rgba(255, 102, 196, 0.6);
+      text-shadow: none;
+    }
+
+    .greeting {
+      margin: 0 0 12px;
+      font-size: clamp(18px, 3vw, 24px);
+      color: var(--text);
+      text-shadow: var(--greeting-shadow, none);
+    }
+
+    .countdown {
+      display: inline-block;
+      margin: 0 0 clamp(20px, 4vw, 34px);
+      padding: 6px 18px;
+      border-radius: 20px;
+      background: var(--pink);
+      color: #fff;
+      font-weight: bold;
+      font-size: clamp(14px, 2.4vw, 17px);
+      box-shadow: 0 3px 12px rgba(255, 102, 196, 0.5);
+    }
+    .quote {
+      max-width: 460px;
+      margin: 4px auto 0;
+      font-size: clamp(14px, 2.3vw, 17px);
+      font-style: italic;
+      line-height: 1.4;
+      color: var(--text);
+      opacity: 0.9;
+    }
+
+    /* ---------- search ---------- */
+    .search {
+      position: relative;
+      max-width: 520px;
+      margin: 0 auto clamp(22px, 4vw, 34px);
+    }
+    .search svg {
+      position: absolute;
+      left: 18px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 22px;
+      height: 22px;
+      color: var(--input-hint);
+      pointer-events: none;
+    }
+    .search input {
+      width: 100%;
+      height: 52px;
+      border: 2px solid transparent;
+      border-radius: 30px;
+      background: var(--input-bg);
+      color: var(--input-text);
+      font: inherit;
+      font-size: 18px;
+      padding: 0 20px 0 52px;
+      outline: none;
+    }
+    .search input::placeholder { color: var(--input-hint); }
+    .search input:focus-visible { border-color: var(--pink-soft); box-shadow: 0 0 0 4px rgba(255, 166, 220, 0.3); }
+
+    /* ---------- shortcut tiles ---------- */
+    .shortcuts {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: clamp(12px, 2.5vw, 22px);
+      padding-bottom: 26px;
+    }
+    .tile {
+      position: relative;
+      display: grid;
+      place-items: center;
+      width: clamp(60px, 11vw, 76px);
+      height: clamp(60px, 11vw, 76px);
+      border-radius: 20px;
+      background: var(--tile);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+      transition: transform 0.18s ease, box-shadow 0.18s ease, opacity 0.18s ease;
+      text-decoration: none;
+    }
+    .tile svg { width: 62%; height: 62%; }
+    .tile:hover, .tile:focus-visible {
+      transform: translateY(-4px) scale(1.06);
+      box-shadow: 0 8px 22px rgba(255, 102, 196, 0.55);
+      outline: none;
+    }
+    .tile:focus-visible { box-shadow: 0 0 0 4px var(--pink-soft), 0 8px 22px rgba(255, 102, 196, 0.55); }
+    .tile .name {
+      position: absolute;
+      bottom: -28px;
+      left: 50%;
+      transform: translateX(-50%);
+      white-space: nowrap;
+      font-size: 13px;
+      font-weight: bold;
+      color: var(--text);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.15s ease;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+    }
+    :root[data-theme="light"] .tile .name { text-shadow: none; }
+    :root[data-theme="light"] .tt-main { stroke: #111; }
+    .tile:hover .name, .tile:focus-visible .name { opacity: 1; }
+    .tile.dim { opacity: 0.25; }
+
+    .visually-hidden {
+      position: absolute;
+      width: 1px; height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; }
+    }
+
+    /* ---------- chat window ---------- */
+    .cc-overlay { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 16px; background: rgba(20, 10, 26, 0.5); }
+    .cc-overlay[hidden] { display: none; }
+    .cc-panel { width: 100%; max-width: 880px; height: min(680px, 100%); display: flex; flex-direction: column; overflow: hidden; border: 6px solid var(--pink-soft); border-radius: 36px; background: var(--tile); color: var(--text); box-shadow: 0 0 40px rgba(255, 102, 196, 0.45); }
+    .cc-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 18px 8px; }
+    .cc-head strong { font-family: 'Lobster', cursive; font-weight: normal; font-size: 28px; }
+    .cc-head span { margin-left: auto; font-size: 13px; opacity: 0.75; }
+    .cc-head button, .cc-tabs button { border: 0; font: inherit; cursor: pointer; }
+    .cc-head .cc-x { width: 34px; height: 34px; border-radius: 50%; background: var(--pink); color: #fff; font-size: 16px; }
+    .cc-head .cc-nickbtn { background: none; color: var(--pink); font-size: 13px; font-weight: bold; padding: 0; }
+    .cc-body { flex: 1; min-height: 0; display: flex; border-top: 2px solid var(--pink-soft); }
+    .cc-tabs { width: 210px; flex: none; display: flex; flex-direction: column; gap: 3px; padding: 10px; overflow-y: auto; border-right: 2px solid var(--pink-soft); }
+    .cc-tabs button { border: 0; font: inherit; cursor: pointer; text-align: left; padding: 7px 12px; border-radius: 14px; background: none; color: var(--text); font-size: 15px; white-space: nowrap; }
+    .cc-tabs button:hover { background: rgba(255, 102, 196, 0.18); }
+    .cc-tabs button.on { background: var(--pink); color: #fff; font-weight: bold; }
+    .cc-tabs .cc-cat { margin: 10px 0 2px 12px; font-size: 12px; font-weight: bold; opacity: 0.65; text-transform: uppercase; letter-spacing: 0.04em; }
+    .cc-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+    .cc-chname { padding: 10px 16px; font-weight: bold; border-bottom: 2px solid var(--pink-soft); }
+    @media (max-width: 600px) {
+      .cc-body { flex-direction: column; }
+      .cc-tabs { width: auto; flex-direction: row; align-items: center; overflow-x: auto; overflow-y: hidden; border-right: 0; border-bottom: 2px solid var(--pink-soft); }
+      .cc-tabs .cc-cat { display: none; }
+    }
+    .cc-msgs { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 10px 16px; border-bottom: 2px solid var(--pink-soft); }
+    .cc-m { max-width: 85%; padding: 7px 13px; border-radius: 16px; background: rgba(255, 166, 220, 0.28); align-self: flex-start; overflow-wrap: anywhere; }
+    .cc-m.mine { align-self: flex-end; background: var(--pink); color: #fff; }
+    .cc-m b { font-size: 12px; margin-right: 6px; }
+    .cc-m time { font-size: 11px; opacity: 0.7; }
+    .cc-role { display: inline-block; margin-right: 6px; padding: 1px 8px; border-radius: 10px; font-size: 10px; font-weight: bold; color: #fff; vertical-align: 1px; background: #a77aa0; }
+    .cc-role-owner { background: #d99100; }
+    .cc-role-coowner { background: #f26a2e; }
+    .cc-role-mod { background: #2f9e6e; }
+    .cc-login { align-items: center; }
+    .cc-login span { flex: 1 1 200px; font-size: 14px; }
+    .cc-login button { height: 44px; border: 0; border-radius: 24px; background: var(--pink); color: #fff; font: inherit; font-weight: bold; padding: 0 20px; cursor: pointer; }
+    .cc-dmhint { margin: 2px 12px; font-size: 13px; opacity: 0.65; }
+    .cc-bell { border: 0; border-radius: 14px; background: rgba(255, 102, 196, 0.18); color: var(--text); font: inherit; font-size: 12px; padding: 5px 10px; cursor: pointer; }
+    .cc-badge { float: right; min-width: 20px; padding: 0 6px; margin-left: 8px; border-radius: 10px; background: #ff3b6b; color: #fff; font-size: 12px; font-weight: bold; text-align: center; line-height: 20px; }
+    .cc-toast { position: fixed; right: 16px; bottom: 16px; z-index: 30; max-width: min(320px, calc(100vw - 32px)); padding: 10px 14px; border: 3px solid var(--pink-soft); border-radius: 18px; background: var(--tile); color: var(--text); cursor: pointer; box-shadow: 0 6px 24px rgba(255, 102, 196, 0.4); overflow-wrap: anywhere; }
+    .cc-toast[hidden] { display: none; }
+    .cc-toast b { display: block; font-size: 13px; }
+    .cc-tilebadge { position: absolute; top: -6px; right: -6px; min-width: 22px; padding: 0 6px; border-radius: 11px; background: #ff3b6b; color: #fff; font-size: 13px; font-weight: bold; text-align: center; line-height: 22px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35); }
+    .cc-body[hidden] { display: none; }
+    .cc-adminview { flex: 1; min-height: 0; overflow-y: auto; padding: 12px 18px; border-top: 2px solid var(--pink-soft); }
+    .cc-adminview[hidden] { display: none; }
+    .cc-adminview h3 { margin: 14px 0 6px; }
+    .cc-arow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 5px 0; font-size: 14px; }
+    .cc-arow input { flex: 1 1 140px; height: 36px; padding: 0 12px; border-radius: 18px; border: 2px solid var(--pink-soft); background: var(--input-bg); color: var(--input-text); font: inherit; }
+    .cc-adminview button { border: 0; border-radius: 14px; background: var(--pink); color: #fff; font: inherit; font-size: 13px; padding: 5px 12px; cursor: pointer; }
+    .cc-mention { padding: 0 3px; border-radius: 6px; background: rgba(255, 102, 196, 0.3); font-weight: bold; }
+    .cc-mention.me { background: #ffd54a; color: #3b1030; }
+    .cc-img { display: block; max-width: 100%; max-height: 220px; margin-top: 6px; border-radius: 12px; cursor: zoom-in; }
+    .cc-img.big { max-height: none; cursor: zoom-out; }
+    .cc-act { float: right; margin-left: 10px; opacity: 0; transition: opacity 0.15s; }
+    .cc-m:hover .cc-act, .cc-m:focus-within .cc-act { opacity: 1; }
+    .cc-act button { border: 0; background: none; cursor: pointer; font-size: 13px; padding: 0 3px; }
+    .cc-sugg { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 14px 0; }
+    .cc-sugg[hidden] { display: none; }
+    .cc-sugg button { border: 0; border-radius: 14px; background: rgba(255, 102, 196, 0.22); color: var(--text); font: inherit; font-size: 14px; padding: 4px 12px; cursor: pointer; }
+    .cc-typing { min-height: 18px; padding: 2px 16px 0; font-size: 13px; font-style: italic; opacity: 0.75; }
+    .cc-poll { margin-top: 4px; min-width: 220px; }
+    .cc-poll b { display: block; margin: 0 0 6px; font-size: 15px; }
+    .cc-opt { display: block; width: 100%; margin: 4px 0; padding: 7px 12px; border: 2px solid transparent; border-radius: 12px; text-align: left; font: inherit; font-size: 14px; color: var(--text); cursor: pointer; background: linear-gradient(90deg, rgba(255, 102, 196, 0.38) var(--pct, 0%), rgba(255, 102, 196, 0.12) var(--pct, 0%)); }
+    .cc-opt.on { border-color: var(--pink); font-weight: bold; }
+    .cc-m.mine .cc-opt { color: #3b1030; }
+    .cc-m p { margin: 1px 0 0; font-size: 15px; line-height: 1.35; }
+    .cc-hint { margin: auto; text-align: center; opacity: 0.7; }
+    .cc-form { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 14px 14px; }
+    .cc-form[hidden] { display: none; }
+    .cc-form input { flex: 1 1 150px; min-width: 0; height: 44px; border: 2px solid transparent; border-radius: 24px; background: var(--input-bg); color: var(--input-text); font: inherit; font-size: 16px; padding: 0 18px; outline: none; }
+    .cc-form input:focus-visible { border-color: var(--pink-soft); box-shadow: 0 0 0 4px rgba(255, 166, 220, 0.3); }
+    .cc-form button { border: 0; border-radius: 24px; background: var(--pink); color: #fff; font: inherit; font-weight: bold; padding: 0 20px; cursor: pointer; }
+    .cc-form button:disabled { opacity: 0.5; cursor: default; }
+
+    /* ---------- settings ---------- */
+    .wallpaper.custom { background-image: var(--overlay-light), var(--cwp); }
+    :root[data-theme="dark"] .wallpaper.custom { background-image: var(--overlay-dark), var(--cwp); }
+    .wallpaper.custom.on { opacity: 1; }
+    .st-gear { position: fixed; top: 18px; right: 94px; z-index: 5; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.85); font-size: 18px; line-height: 34px; cursor: pointer; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35); transition: transform 0.3s ease; }
+    .st-gear:hover, .st-gear:focus-visible { transform: rotate(60deg); }
+    .st-overlay { position: fixed; inset: 0; z-index: 21; display: grid; place-items: center; padding: 16px; background: rgba(20, 10, 26, 0.5); }
+    .st-overlay[hidden] { display: none; }
+    .st-panel { width: min(640px, 100%); max-height: 90vh; overflow-y: auto; padding: 18px 20px 20px; border: 6px solid var(--pink-soft); border-radius: 32px; background: var(--tile); color: var(--text); box-shadow: 0 0 40px rgba(255, 102, 196, 0.45); }
+    .st-panel header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+    .st-panel header strong { font-family: 'Lobster', cursive; font-weight: normal; font-size: 30px; }
+    .st-panel h3 { margin: 14px 0 8px; font-size: 16px; }
+    .st-x { width: 34px; height: 34px; border: 0; border-radius: 50%; background: var(--pink); color: #fff; font-size: 16px; cursor: pointer; }
+    .st-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; }
+    .st-thumb { position: relative; height: 80px; padding: 0; border: 3px solid transparent; border-radius: 16px; background-size: cover; background-position: center; background-color: rgba(255, 102, 196, 0.25); color: #fff; font: inherit; font-size: 12px; font-weight: bold; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8); cursor: pointer; display: flex; align-items: flex-end; justify-content: center; }
+    .st-thumb span { padding: 0 4px 6px; }
+    .st-thumb:hover { transform: translateY(-2px); }
+    .st-thumb.on { border-color: var(--pink); box-shadow: 0 0 0 3px rgba(255, 102, 196, 0.35); }
+    .st-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+    .st-row button { height: 38px; padding: 0 18px; border: 0; border-radius: 19px; background: var(--pink); color: #fff; font: inherit; font-weight: bold; cursor: pointer; }
+    .st-row button[hidden] { display: none; }
+    #st-rm { background: rgba(255, 102, 196, 0.25); color: var(--text); }
+    #st-msg { min-height: 18px; margin: 10px 2px 0; font-size: 13px; opacity: 0.85; }
+
+    #trail { position: fixed; inset: 0; z-index: 40; width: 100%; height: 100%; pointer-events: none; }
+    .st-check { display: flex; align-items: center; gap: 10px; font-size: 15px; cursor: pointer; }
+    .st-check input { width: 18px; height: 18px; accent-color: var(--pink); }
+    .st-swatches { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; }
+    .st-sw { width: 34px; height: 34px; padding: 0; border: 3px solid rgba(255, 255, 255, 0.75); border-radius: 50%; cursor: pointer; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3); }
+    .st-sw.on { outline: 3px solid var(--pink); outline-offset: 2px; }
+    .st-sw.rainbow { background: conic-gradient(#ff5e5e, #ffd54a, #5ef28b, #6ad8ff, #a78bfa, #ff66c4, #ff5e5e); }
+    input.st-sw[type="color"] { width: 40px; background: none; overflow: hidden; }
+
+    .cap { position: relative; display: inline-block; }
+    .hat { position: absolute; left: -0.16em; top: -0.36em; width: 0.8em; height: auto; transform: rotate(-16deg); pointer-events: none; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.35)); }
+
+    .cl-overlay { z-index: 22; }
+    .cl-entry { margin: 12px 0; padding: 12px 16px; border-radius: 18px; background: rgba(255, 102, 196, 0.12); }
+    .cl-entry.latest { background: rgba(255, 102, 196, 0.24); border: 2px solid var(--pink-soft); }
+    .cl-entry h4 { margin: 0 0 6px; font-size: 16px; }
+    .cl-entry h4 small { margin-left: 8px; font-weight: normal; opacity: 0.7; }
+    .cl-entry ul { margin: 0; padding-left: 20px; line-height: 1.5; font-size: 14px; }
+    .cl-new { display: inline-block; margin-left: 8px; padding: 1px 9px; border-radius: 10px; background: var(--pink); color: #fff; font-size: 11px; font-weight: bold; vertical-align: 2px; }
+
+    .sq-grid { position: fixed; inset: 0; z-index: 2; pointer-events: none; background-image: linear-gradient(rgba(255, 255, 255, 0.09) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.09) 1px, transparent 1px); background-size: 24px 24px; }
+    :root[data-theme="light"] .sq-grid { background-image: linear-gradient(rgba(110, 30, 90, 0.07) 1px, transparent 1px), linear-gradient(90deg, rgba(110, 30, 90, 0.07) 1px, transparent 1px); }
+    .sq-grid.off { display: none; }
+    #tr-style { margin-top: 10px; }
+    #tr-style button { background: rgba(255, 102, 196, 0.25); color: var(--text); }
+    #tr-style button.on { background: var(--pink); color: #fff; }
+
+    .gm-tab { position: fixed; left: 0; top: 50%; transform: translateY(-50%); z-index: 5; padding: 16px 9px 16px 11px; border: 3px solid var(--pink-soft); border-left: 0; border-radius: 0 18px 18px 0; background: var(--tile); color: var(--text); font: inherit; font-weight: bold; font-size: 15px; writing-mode: vertical-rl; cursor: pointer; box-shadow: 4px 0 18px rgba(255, 102, 196, 0.4); transition: padding 0.2s ease; }
+    .gm-tab:hover, .gm-tab:focus-visible { padding-left: 17px; }
+    .gm-back { position: fixed; inset: 0; z-index: 15; background: rgba(20, 10, 26, 0.4); opacity: 0; visibility: hidden; transition: opacity 0.25s ease, visibility 0.25s; }
+    .gm-back.open { opacity: 1; visibility: visible; }
+    .gm-panel { position: fixed; left: 0; top: 0; bottom: 0; z-index: 16; width: min(380px, 92vw); padding: 18px 18px 24px; overflow-y: auto; border: 6px solid var(--pink-soft); border-left: 0; border-radius: 0 32px 32px 0; background: var(--tile); color: var(--text); box-shadow: 0 0 40px rgba(255, 102, 196, 0.45); transform: translateX(-105%); transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0.35s; visibility: hidden; }
+    .gm-panel.open { transform: none; visibility: visible; }
+    .gm-panel header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .gm-panel header strong { font-family: 'Lobster', cursive; font-weight: normal; font-size: 30px; }
+    .gm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 12px; }
+    .gm-card { display: grid; justify-items: center; align-content: start; gap: 8px; min-height: 112px; padding: 14px 8px; border: 3px solid var(--pink-soft); border-radius: 20px; background: var(--input-bg); color: var(--text); font: inherit; font-size: 14px; font-weight: bold; text-align: center; text-decoration: none; cursor: pointer; transition: transform 0.15s ease; }
+    .gm-card:hover, .gm-card:focus-visible { transform: translateY(-3px); }
+    .gm-card svg, .gm-card img { width: 44px; height: 44px; object-fit: contain; }
+    .gm-card .plus { font-size: 34px; line-height: 44px; opacity: 0.6; }
+    .gm-card small { display: block; font-weight: normal; font-size: 11px; opacity: 0.65; }
+    .gm-card.empty { border-style: dashed; opacity: 0.7; cursor: default; }
+    .gm-card.empty:hover { transform: none; }
+
+    /* ---------- boot screen (Windows 11 style) ---------- */
+    #boot { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; overflow: hidden; background: #000; color: #fff; cursor: pointer; transition: opacity 0.6s ease, visibility 0.6s; }
+    #boot.out { opacity: 0; visibility: hidden; }
+    .no-boot #boot { display: none; }
+    .boot-core { display: grid; place-items: center; }
+    .boot-core > * { grid-area: 1 / 1; }
+    .boot-spin { position: relative; width: 56px; height: 56px; animation: bootOut 0.5s 2.3s ease forwards; }
+    .boot-spin i { position: absolute; inset: 0; opacity: 0; animation: bootOrbit 2.1s cubic-bezier(0.35, 0.1, 0.35, 0.9) infinite; }
+    .boot-spin i::before { content: ''; position: absolute; top: 0; left: 50%; width: 7px; height: 7px; margin-left: -3.5px; border-radius: 50%; background: #fff; }
+    .boot-spin i:nth-child(2) { animation-delay: 0.13s; }
+    .boot-spin i:nth-child(3) { animation-delay: 0.26s; }
+    .boot-spin i:nth-child(4) { animation-delay: 0.39s; }
+    .boot-spin i:nth-child(5) { animation-delay: 0.52s; }
+    .boot-logo { position: relative; isolation: isolate; display: flex; justify-content: center; align-items: center; gap: 0.25em; font-family: 'Lobster', cursive; font-weight: normal; font-size: clamp(56px, 13vw, 110px); line-height: 1; color: #fff; text-shadow: 0 0 14px rgba(255, 102, 196, 0.85), 2px 3px 6px rgba(0, 0, 0, 0.5); opacity: 0; transform: scale(0.94); animation: logoIn 1.1s 2.7s ease forwards; }
+    .boot-logo .hub { padding: 0.04em 0.28em 0.14em 0.2em; border-radius: 0.32em; background: #ff66c4; color: #fff; text-shadow: none; box-shadow: 0 4px 20px rgba(255, 102, 196, 0.6); }
+    .boot-glow { position: absolute; inset: -70% -25%; z-index: -1; background: radial-gradient(ellipse, rgba(255, 102, 196, 0.3), transparent 62%); }
+    @keyframes bootOrbit { 0% { transform: rotate(0deg); opacity: 1; } 72% { transform: rotate(360deg); opacity: 1; } 73%, 100% { transform: rotate(360deg); opacity: 0; } }
+    @keyframes bootOut { to { opacity: 0; } }
+    @keyframes logoIn { to { opacity: 1; transform: none; } }
+    @media (prefers-reduced-motion: reduce) {
+      .boot-spin { display: none; }
+      .boot-logo { animation: none; opacity: 1; transform: none; }
+    }
+    .sound-tab { position: fixed; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 5; padding: 9px 22px; border: 3px solid var(--pink-soft); border-radius: 22px 22px 18px 18px; background: var(--tile); color: var(--text); font-weight: bold; font-size: 15px; text-decoration: none; box-shadow: 0 4px 18px rgba(255, 102, 196, 0.4); transition: transform 0.2s ease; }
+    .sound-tab:hover, .sound-tab:focus-visible { transform: translateX(-50%) translateY(-4px); }
+  </style>
+  <script>try { if (sessionStorage.getItem('boot-seen')) document.documentElement.classList.add('no-boot'); } catch (e) {}</script>
+</head>
+<body>
+  <div id="cover" tabindex="-1" style="position:fixed;inset:0;z-index:1000;background:#2a1330 url('school.png') center/cover no-repeat;outline:none"></div>
+  <script>
+    (function () {
+      const cover = document.getElementById('cover');
+      cover.focus();
+      function unlock(e) {
+        if (!cover.isConnected) return;
+        e.stopImmediatePropagation();
+        if (e.ctrlKey && e.shiftKey && e.code === 'KeyD') {
+          e.preventDefault();
+          cover.remove();
+          removeEventListener('keydown', unlock, true);
+        }
+      }
+      addEventListener('keydown', unlock, true);
+    })();
+  </script>
+  <div id="boot" role="status" aria-live="polite">
+    <div class="boot-core">
+      <div class="boot-spin" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="boot-logo" role="img" aria-label="Chill Hub"><span class="boot-glow"></span><span><span class="cap">C<svg class="hat" viewBox="0 0 110 80" aria-hidden="true"><path d="M12 58C16 26 40 6 70 12c14 3 22 14 26 28-12-6-20 0-22 18z" fill="#e63946"/><path d="M30 30C40 16 56 12 70 12c14 3 22 14 26 28-8-4-14-3-18 1-10-14-30-16-48-11z" fill="#ff6b78" opacity="0.55"/><rect x="6" y="54" width="72" height="20" rx="10" fill="#fff"/><circle cx="96" cy="42" r="9" fill="#fff"/></svg></span>hill</span><span class="hub">Hub</span></div>
+    </div>
+  </div>
+
+  <div class="wallpaper light" aria-hidden="true"></div>
+  <div class="wallpaper dark" aria-hidden="true"></div>
+
+  <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch between dark and light mode">
+    <span class="knob">
+      <svg class="moon" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></svg>
+      <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="#fff"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/></svg>
+    </span>
+  </button>
+
+  <div class="wallpaper custom" id="wp-custom" aria-hidden="true"></div>
+  <button class="st-gear" id="st-gear" type="button" aria-label="Settings">⚙️</button>
+
+  <div class="sq-grid" id="sq-grid" aria-hidden="true"></div>
+  <canvas id="petals" aria-hidden="true"></canvas>
+  <canvas id="trail" aria-hidden="true"></canvas>
+
+
+  <div class="clock" aria-label="Current time and date">
+    <time class="time" id="clock-time"></time>
+    <span class="date" id="clock-date"></span>
+  </div>
+
+  <main class="frame">
+    <h1 class="logo" aria-label="Chill Hub"><span><span class="cap">C<svg class="hat" viewBox="0 0 110 80" aria-hidden="true"><path d="M12 58C16 26 40 6 70 12c14 3 22 14 26 28-12-6-20 0-22 18z" fill="#e63946"/><path d="M30 30C40 16 56 12 70 12c14 3 22 14 26 28-8-4-14-3-18 1-10-14-30-16-48-11z" fill="#ff6b78" opacity="0.55"/><rect x="6" y="54" width="72" height="20" rx="10" fill="#fff"/><circle cx="96" cy="42" r="9" fill="#fff"/></svg></span>hill</span><span class="hub">Hub</span></h1>
+    <p class="greeting" id="greeting"></p>
+    <p class="countdown" id="countdown"></p>
+
+    <form class="search" id="search-form" role="search">
+      <label class="visually-hidden" for="search-input">Search Chill Hub</label>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M20 20l-4.8-4.8"/></svg>
+      <input id="search-input" type="search" placeholder="Search Chill Hub" autocomplete="off">
+    </form>
+
+    <ul class="shortcuts" id="shortcuts"></ul>
+
+    <p class="quote" id="quote"></p>
+
+  </main>
+
+
+  <div class="st-overlay" id="st-overlay" hidden>
+    <section class="st-panel" role="dialog" aria-label="Settings">
+      <header><strong>Settings</strong><button class="st-x" id="st-close" type="button" aria-label="Close settings">✕</button></header>
+      <h3>Wallpaper</h3>
+      <div class="st-grid" id="st-grid"></div>
+      <div class="st-row">
+        <button id="st-add" type="button">＋ Add your own</button>
+        <button id="st-rm" type="button" hidden>Remove my wallpaper</button>
+        <input type="file" id="st-file" accept="image/*" hidden>
       </div>
-      <a href="geo.html" class="top-btn">🖥️ Switch to GEO ONLY VERSION</a>
-      <button id="lag-btn" onclick="toggleLagFix()" class="top-btn" style="background:#ff66c4;"> Join The Mafiso Discord https://discord.gg/89xgk3V83N</button>
-    </div>
-    <p class="subtitle">Credits: Aaron (Designer/Co-Owner) • Zaid (Coder/owner) • Tony (Tester) Ted (First person to use CHillHub 2.0)</p>
+      <p id="st-msg" role="status"></p>
+      <h3>Mouse trail</h3>
+      <label class="st-check"><input type="checkbox" id="tr-on"> Show a trail behind my mouse</label>
+      <div class="st-row" id="tr-style"><button type="button" data-s="squares">▦ Squares</button><button type="button" data-s="dots">● Dots</button></div>
+      <div class="st-swatches" id="tr-sw" aria-label="Trail color"></div>
+      <label class="st-check" style="margin-top:14px"><input type="checkbox" id="sq-on"> Show a square pattern over the wallpaper</label>
+      <h3>Update log</h3>
+      <div class="st-row"><button id="st-log" type="button">📜 View update log</button></div>
+    </section>
+  </div>
 
-    <!-- GAME & SOUNDBOARD SWITCHER BUTTONS -->
-    <div class="game-bar">
-      <!-- BUTTON 1: GEOMETRY DASH -->
-      <button class="game-tab active" onclick="loadGame('Join The Geometry Discord! https://discord.gg/GjbFJpJ3VM ', 'https://govern.infocommthailand.com/iframe.html?g=KsQAaoFHAgACPoVHRMgSfMwCUUxW', this)">Geometry Dash</button>
-      
-      <!-- BUTTON 2: GAME 2 -->
-      <button class="game-tab" onclick="loadGame('Migual Migual -tony', 'https://s3.amazonaws.com/opiumbest/study', this)">Opium Proxy</button>
-      
-      <!-- BUTTON 3: GAME 3 -->
-      <button class="game-tab" onclick="loadGame('', 'https://kicks-shop.com/#goog_rewarded', this)">Cherri Proxy</button>
-      
-      <!-- BUTTON 4: SOUNDBOARD -->
-      <button class="game-tab" onclick="loadGame('Soundboard', 'https://soundboardguys.com/#google_vignette', this)">Soundboard</button>
-      
-      <!-- BUTTON 5: GAME 5 -->
-      <button class="game-tab" onclick="loadGame('ITS SO LAGGY -ted', 'https://noterplus-187.firebaseapp.com/', this)">Nexora games</button>
-    </div>
+  <div class="st-overlay cl-overlay" id="cl-overlay" hidden>
+    <section class="st-panel" role="dialog" aria-label="What’s new">
+      <header><strong>What’s new</strong><button class="st-x" id="cl-x" type="button" aria-label="Close update log">✕</button></header>
+      <div id="cl-body"></div>
+      <div class="st-row"><button id="cl-ok" type="button">Got it!</button></div>
+    </section>
+  </div>
 
-    <div class="game-container">
-      <h2 class="game-title" id="current-title">Geometry Dash</h2>
-      <iframe id="game-frame" src="https://govern.infocommthailand.com/iframe.html?g=KsQAaoFHAgACPoVHRMgSfMwCUUxW" allowfullscreen></iframe>
-      <br>
-      <a id="fullscreen-btn" href="https://govern.infocommthailand.com/iframe.html?g=KsQAaoFHAgACPoVHRMgSfMwCUUxW" target="_blank" class="play-btn">
-        Open Fullscreen in New Tab
-      </a>
-    </div>
+  <div class="cc-toast" id="cc-toast" hidden role="status"></div>
 
-    <!-- CHANGELOG / UPDATES SECTION -->
-    <div class="updates-box">
-      <h3>Update Log</h3>
-      <ul>
-        <li><strong>v2.1:</strong> Added live Online &amp; Visits counter badge, 4 games, and a Soundboard tab!</li>
-        <li><strong>v2.0:</strong> Added Chill OS 2.0 desktop mode and the Lag Fix performance toggle.</li>
-        <li><strong>v1.0:</strong> Official launch with the Cherry Blossom theme, custom Chill Hub logo, game switcher, and team credits.</li>
-      </ul>
-    </div>
+  <div class="cc-overlay" id="cc-overlay" hidden>
+    <section class="cc-panel" role="dialog" aria-label="The MAFIOSO">
+      <header class="cc-head"><strong>The MAFIOSO</strong><span id="cc-me"></span><button class="cc-bell" id="cc-bell" type="button" hidden>🔔 Turn on notifications</button><button class="cc-bell" id="cc-adminbtn" type="button" hidden>🛡 Admin</button><button class="cc-bell" id="cc-lockbtn" type="button" hidden>🔒 Lock</button><button class="cc-bell" id="cc-slowbtn" type="button" hidden>🐢 Slow</button><button class="cc-x" id="cc-close" type="button" aria-label="Close chat">✕</button></header>
+      <div class="cc-adminview" id="cc-adminview" hidden></div>
+      <div class="cc-body">
+        <nav class="cc-tabs" id="cc-tabs" aria-label="Channels"></nav>
+        <div class="cc-main">
+          <div class="cc-chname" id="cc-chname"></div>
+          <div class="cc-msgs" id="cc-msgs"></div>
+          <div class="cc-form cc-login" id="cc-login"><span id="cc-loginmsg">Checking sign-in…</span><button id="cc-signin" type="button">Sign in with Google</button></div>
+          <form class="cc-form" id="cc-req" hidden><input id="cc-reqname" maxlength="20" placeholder="Nickname you want" autocomplete="off" aria-label="Nickname you want"><button type="submit">Send request</button></form>
+          <div class="cc-typing" id="cc-typing"></div>
+          <div class="cc-sugg" id="cc-sugg" hidden></div>
+          <form class="cc-form" id="cc-send" hidden><button type="button" id="cc-attach" aria-label="Send a photo">📎</button><button type="button" id="cc-poll" aria-label="Start a poll">📊</button><input type="file" id="cc-file" accept="image/*" hidden><input id="cc-text" maxlength="500" placeholder="Say something nice…" autocomplete="off" aria-label="Message"><button id="cc-go" type="submit" disabled>Send</button></form>
+        </div>
+      </div>
+    </section>
+  </div>
 
-       <script>
-      // Switch games/soundboard
-      function loadGame(title, url, btn) {
-        document.getElementById('current-title').innerText = title || 'Chill Hub';
-        document.getElementById('game-frame').src = url;
-        document.getElementById('fullscreen-btn').href = url;
+  <script>
+    /* =========================================================
+       YOUR SHORTCUTS
+       Each icon on the page is one line below. To change where
+       an icon goes, edit its  url.  To add a new one, copy a
+       line and change name, url, keywords and icon.
+       external: true opens in a new tab.
+       ========================================================= */
+    const SHORTCUTS = [
+      { name: 'The MAFIOSO', url: '#chat',                         external: false, icon: 'icons/discord.jpg', fallback: 'chat',      keywords: 'chat server community discord talk friends mafiso mafioso' },
+      { name: 'Geometry Dash', url: 'geo.html',                       external: false, icon: 'icons/geo.png', fallback: 'geodash',   keywords: 'geo game geometry dash' },
+      { name: 'Opium',         url: 'https://s3.amazonaws.com/opiumbest/study', external: true,  icon: 'icons/moon.png', fallback: 'opium',     keywords: 'opium study' },
+      { name: 'Undertale', url: 'undertale.html', external: false, icon: 'icons/undertale.png', fallback: 'game', keywords: 'undertale game' },
+      { name: 'Deltarune', url: 'deltarune.html', external: false, icon: 'icons/deltarune.png', fallback: 'game', keywords: 'deltarune game' },
+      { name: 'GTA 3', url: 'gta 3.html', external: false, icon: 'icons/gta.png', fallback: 'game', keywords: 'gta game' },
+      { name: 'Minecraft', url: 'https://rocketmcc-network.github.io/clients/Precision/index.html', external: false, icon: 'icons/minecraft.jpeg', fallback: 'game', keywords: 'minecraft game' }
+    ];
 
-        // Update active button styling
-        const buttons = document.querySelectorAll('.game-tab');
-        buttons.forEach(b => b.classList.remove('active'));
-        if (btn) {
-          btn.classList.add('active');
-        }
+    /* Icons are drawn as simple SVGs. To use your own image
+       instead, replace an icon with:  icon: 'img:my-icon.png'  */
+    const ICONS = {
+      chat: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 8h28a5 5 0 0 1 5 5v16a5 5 0 0 1-5 5H21l-9 7v-7h-2a5 5 0 0 1-5-5V13a5 5 0 0 1 5-5z" fill="#ff66c4"/><circle cx="16" cy="21" r="2.6" fill="#fff"/><circle cx="24" cy="21" r="2.6" fill="#fff"/><circle cx="32" cy="21" r="2.6" fill="#fff"/></svg>',
+      discord: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M9 14c4-3 9-4 15-4s11 1 15 4c3 6 4 13 3 21-4 3-8 4-11 4l-2-4c-3 1-6 1-10 0l-2 4c-3 0-7-1-11-4-1-8 0-15 3-21z" fill="#5865F2"/><ellipse cx="18" cy="26" rx="3.4" ry="4" fill="#fff"/><ellipse cx="30" cy="26" rx="3.4" ry="4" fill="#fff"/></svg>',
+      geodash: '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="6" width="36" height="36" rx="4" fill="#f5d51b" stroke="#111" stroke-width="3"/><rect x="12" y="12" width="24" height="24" rx="2" fill="#35d6e6" stroke="#111" stroke-width="2"/><rect x="16" y="17" width="6" height="6" fill="#111"/><rect x="26" y="17" width="6" height="6" fill="#111"/><rect x="16" y="28" width="16" height="4" fill="#111"/></svg>',
+      game: '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="14" width="40" height="22" rx="11" fill="#9aa3b8"/><path d="M15 21v8M11 25h8" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="32" cy="22" r="2.6" fill="#fff"/><circle cx="37" cy="27" r="2.6" fill="#fff"/></svg>',
+      opium: '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="5" width="38" height="38" rx="11" fill="#8b5cf6"/><circle cx="24" cy="24" r="10" fill="none" stroke="#fff" stroke-width="5"/><circle cx="24" cy="24" r="3" fill="#ffd0ec"/></svg>'
+    };
+
+    const list = document.getElementById('shortcuts');
+
+    SHORTCUTS.forEach(function (s) {
+      const li = document.createElement('li');
+      const a = document.createElement('a');
+      a.className = 'tile';
+      a.href = s.url;
+      a.setAttribute('aria-label', s.name);
+      if (s.external) { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
+      if (s.url === '#') a.addEventListener('click', function (e) { e.preventDefault(); });
+      if (s.url === '#chat') a.addEventListener('click', function (e) { e.preventDefault(); window.dispatchEvent(new Event('openchat')); });
+
+      if (s.icon.indexOf('img:') === 0 || /\.(png|jpe?g|gif|webp|svg)$/i.test(s.icon)) {
+        const img = document.createElement('img');
+        img.src = s.icon.indexOf('img:') === 0 ? s.icon.slice(4) : s.icon;
+        img.alt = '';
+        img.onerror = function () { img.remove(); a.insertAdjacentHTML('afterbegin', ICONS[s.fallback] || ''); };
+        img.style.cssText = 'width:62%;height:62%;object-fit:contain';
+        a.appendChild(img);
+      } else {
+        a.insertAdjacentHTML('beforeend', ICONS[s.icon] || '');
       }
 
-      // Toggle Lag Fix
-      let lagFixOn = false;
-      function toggleLagFix() {
-        lagFixOn = !lagFixOn;
-        const lagBtn = document.getElementById('lag-btn');
-        
-        if (lagFixOn) {
-          document.body.style.backgroundImage = 'none';
-          lagBtn.innerText = '⚡ Lag Fix: ON';
-          lagBtn.style.background = '#00e676';
-          lagBtn.style.color = '#190f1e';
+      const label = document.createElement('span');
+      label.className = 'name';
+      label.textContent = s.name;
+      a.appendChild(label);
+
+      s.el = a;
+      li.appendChild(a);
+      list.appendChild(li);
+    });
+
+    /* ---------- search ----------
+       Typing dims the icons that don't match. Press Enter to open
+       the first match, or search Google if nothing matches. */
+    const input = document.getElementById('search-input');
+
+    function matches(s, q) {
+      return (s.name + ' ' + s.keywords).toLowerCase().indexOf(q) !== -1;
+    }
+
+    input.addEventListener('input', function () {
+      const q = input.value.trim().toLowerCase();
+      SHORTCUTS.forEach(function (s) {
+        s.el.classList.toggle('dim', q !== '' && !matches(s, q));
+      });
+    });
+
+    document.getElementById('search-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      const q = input.value.trim().toLowerCase();
+      if (!q) return;
+      const hit = SHORTCUTS.find(function (s) { return matches(s, q); });
+      if (hit) {
+        if (hit.url === '#chat') window.dispatchEvent(new Event('openchat'));
+        else if (hit.external) window.open(hit.url, '_blank', 'noopener');
+        else window.location.href = hit.url;
+      } else {
+        window.location.href = 'proxy.html#' + encodeURIComponent(input.value.trim());
+      }
+    });
+
+    /* ---------- clock, date and greeting ----------
+       Uses the visitor's own device time. The greeting changes with the hour:
+       edit the words below if you want different ones. */
+    function greetingFor(hour) {
+      if (hour >= 5 && hour < 12) return 'Good morning';
+      if (hour >= 12 && hour < 17) return 'Good afternoon';
+      if (hour >= 17 && hour < 21) return 'Good evening';
+      return 'Hey, night owl';
+    }
+
+    /* ---------- countdown ----------
+       Change BREAK_LAST_DAY to the last day of school before the break
+       (year-month-day). BREAK_NAME is the words shown after "until". */
+    const BREAK_LAST_DAY = '2026-12-18';
+    const BREAK_NAME = 'winter break';
+
+    function countdownText(now) {
+      const parts = BREAK_LAST_DAY.split('-').map(Number);
+      const target = new Date(parts[0], parts[1] - 1, parts[2]);
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const days = Math.round((target - today) / 86400000);
+      if (days > 1) return days + ' days until ' + BREAK_NAME;
+      if (days === 1) return '1 day until ' + BREAK_NAME;
+      if (days === 0) return 'Last day before ' + BREAK_NAME + '!';
+      return 'Enjoy ' + BREAK_NAME;
+    }
+
+    /* ---------- cozy quote of the day ----------
+       One line per day, so everyone sees the same one all day long.
+       Add your own lines to the list, it will cycle through all of them. */
+    const QUOTES = [
+      'Small steps still count as moving forward.',
+      'Be gentle with yourself today.',
+      'Rest is part of the plan too.',
+      'Good things take a little time to bloom.',
+      'One thing at a time is plenty.',
+      'Breathe in, breathe out. You’ve got this.',
+      'Make today a little softer.',
+      'You don’t have to do it all before lunch.',
+      'Even the cherry trees take a season to rest.',
+      'A calm mind gets more done than a rushed one.',
+      'Take the snack break. You earned it.',
+      'Progress looks different for everyone.',
+      'It’s okay to start again.',
+      'Today is a good day to be kind to yourself.',
+      'Slow mornings make good days.',
+      'You’re doing better than you think.',
+      'Let the little things be little.',
+      'Warm drink, deep breath, next page.',
+      'Not every day has to be a big one.',
+      'Your best today is enough.',
+      'Stay curious, stay cozy.',
+      'A short walk can reset a long day.',
+      'Hard days end, and so do hard tests.',
+      'Be the calm in someone else’s busy day.',
+      'Little by little, it all adds up.',
+      'It’s a good day to be a little proud of yourself.',
+      'You can take a minute. The world will wait.',
+      'Soft music, soft light, soft heart.',
+      'Everything feels lighter after a good laugh.',
+      'The best plans leave room for rest.'
+    ];
+
+    function quoteFor(now) {
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const dayNumber = Math.floor((today - new Date(2026, 0, 1)) / 86400000);
+      return QUOTES[((dayNumber % QUOTES.length) + QUOTES.length) % QUOTES.length];
+    }
+
+    function updateClock() {
+      const now = new Date();
+      document.getElementById('clock-time').textContent =
+        now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+      document.getElementById('clock-date').textContent =
+        now.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
+      document.getElementById('greeting').textContent = greetingFor(now.getHours());
+      document.getElementById('countdown').textContent = countdownText(now);
+      document.getElementById('quote').textContent = quoteFor(now);
+    }
+
+    updateClock();
+    setInterval(updateClock, 1000);
+
+    /* ---------- falling petals ----------
+       Drawn on one canvas so it stays light on a Chromebook.
+       To change how many fall, edit the number 45000 below (bigger = fewer). */
+    const petalCanvas = document.getElementById('petals');
+    const petalCtx = petalCanvas.getContext('2d');
+    const PETAL_COLORS = ['#ffffff', '#ffffff', '#eaf5ff', '#d6ecff'];
+    let petals = [];
+    let petalsOn = false;
+    let petalFrame = 0;
+    let petalLast = 0;
+
+    function sizePetalCanvas() {
+      petalCanvas.width = window.innerWidth;
+      petalCanvas.height = window.innerHeight;
+    }
+
+    function makePetal(spreadAcrossScreen) {
+      return {
+        baseX: Math.random() * window.innerWidth,
+        y: spreadAcrossScreen ? Math.random() * window.innerHeight : -12,
+        size: 1.6 + Math.random() * 3.6,
+        speed: 28 + Math.random() * 55,
+        sway: 10 + Math.random() * 22,
+        swaySpeed: 0.5 + Math.random() * 1.0,
+        phase: Math.random() * 6.28,
+        rot: Math.random() * 6.28,
+        rotSpeed: (Math.random() - 0.5) * 1.2,
+        star: Math.random() < 0.3,
+        color: PETAL_COLORS[Math.floor(Math.random() * PETAL_COLORS.length)],
+        alpha: 0.6 + Math.random() * 0.35
+      };
+    }
+
+    function buildPetals() {
+      const count = Math.max(30, Math.min(90, Math.round(window.innerWidth * window.innerHeight / 22000)));
+      petals = [];
+      for (let i = 0; i < count; i++) petals.push(makePetal(true));
+    }
+
+    function drawPetal(p) {
+      const s = p.size;
+      petalCtx.save();
+      petalCtx.translate(p.baseX + Math.sin(p.phase) * p.sway, p.y);
+      petalCtx.globalAlpha = p.alpha;
+      petalCtx.fillStyle = p.color;
+      petalCtx.shadowColor = 'rgba(190, 225, 255, 0.9)';
+      petalCtx.shadowBlur = 4;
+      if (p.star && s > 2.6) {
+        petalCtx.rotate(p.rot);
+        petalCtx.strokeStyle = p.color;
+        petalCtx.lineWidth = 1.1;
+        petalCtx.lineCap = 'round';
+        petalCtx.beginPath();
+        for (let a = 0; a < 3; a++) {
+          const ang = a * Math.PI / 3, dx = Math.cos(ang) * s * 1.7, dy = Math.sin(ang) * s * 1.7;
+          petalCtx.moveTo(-dx, -dy); petalCtx.lineTo(dx, dy);
+        }
+        petalCtx.stroke();
+      } else {
+        petalCtx.beginPath();
+        petalCtx.arc(0, 0, s, 0, 6.2832);
+        petalCtx.fill();
+      }
+      petalCtx.restore();
+    }
+
+    function petalLoop(t) {
+      const dt = Math.min((t - (petalLast || t)) / 1000, 0.05);
+      petalLast = t;
+      petalCtx.clearRect(0, 0, petalCanvas.width, petalCanvas.height);
+      for (let i = 0; i < petals.length; i++) {
+        const p = petals[i];
+        p.y += p.speed * dt;
+        p.phase += p.swaySpeed * dt;
+        p.rot += p.rotSpeed * dt;
+
+        if (p.y > window.innerHeight + 20) petals[i] = makePetal(false);
+        else drawPetal(p);
+      }
+      petalFrame = requestAnimationFrame(petalLoop);
+    }
+
+    function setPetals(on) {
+      petalsOn = on;
+      cancelAnimationFrame(petalFrame);
+      petalCtx.clearRect(0, 0, petalCanvas.width, petalCanvas.height);
+      if (on) {
+        sizePetalCanvas();
+        buildPetals();
+        petalLast = 0;
+        petalFrame = requestAnimationFrame(petalLoop);
+      }
+    }
+
+    window.addEventListener('resize', function () {
+      if (petalsOn) { sizePetalCanvas(); buildPetals(); }
+    });
+
+    /* Petals fall all the time, except for people whose device is set to reduce motion. */
+    setPetals(!window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+    /* ---------- dark / light mode ---------- */
+    const root = document.documentElement;
+
+    /* The page always opens in light mode. */
+
+    document.getElementById('theme-toggle').addEventListener('click', function () {
+      const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+    });
+  </script>
+
+  <script type="module">
+    import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {getFirestore,collection,addDoc,query,orderBy,limit,onSnapshot,doc,getDoc,setDoc,deleteDoc,updateDoc} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyCvBcPNBcW6JYVQ_kFEszo9L5NWZj-XYqk",
+      authDomain: "chillhub-65c79.firebaseapp.com",
+      projectId: "chillhub-65c79",
+      storageBucket: "chillhub-65c79.firebasestorage.app",
+      messagingSenderId: "925235765068",
+      appId: "1:925235765068:web:dd87ea4d9e5895498af9e9"
+    };
+
+    const CHANNELS = [
+      { id: 'rules', label: '# rules' },
+      { cat: 'Important ❗' },
+      { id: 'announcements', label: '# announcements' },
+      { id: 'quote-of-the-day', label: '📢 quote-of-the-day' },
+      { id: 'rules-for-mafioso', label: '# rules-for-mafioso' },
+      { id: 'sneakpeaks', label: '📢 sneakpeaks 🤫' },
+      { id: 'updates', label: '📢 updates' },
+      { id: 'hall-of-shame', label: '# hall-of-shame' },
+      { id: 'warnings', label: '📢 warnings ⚠️' },
+      { id: 'roles', label: '# roles' },
+      { id: 'hall-of-fame', label: '# hall-of-fame' },
+      { id: 'meeting', label: '# meeting' },
+      { id: 'giveaways', label: '# giveaways 🎉' },
+      { cat: 'Text Channels' },
+      { id: 'general', label: '# general 🫡' },
+      { id: 'cravings', label: '# cravings 😋' },
+      { id: 'funs-and-memes', label: '# funs-and-memes 😹' },
+      { id: 'dad-jokes', label: '# dad-jokes 🤣' },
+      { id: 'art-or-edits', label: '# art-or-edits' },
+      { id: 'music', label: '# music 🎶' },
+      { cat: 'media/pictures' },
+      { id: 'irl-photos', label: '# irl-photos' },
+      { id: 'food', label: '# food' },
+      { id: 'game-screenshots', label: '# game-screenshots' }
+    ];
+
+    let current = 'announcements', nick = '', state = 'loading', reqOpen = false;
+    let db = null, auth = null, unsub = null, lastSend = 0, lastMsgs = [], started = false;
+    const $ = function (id) { return document.getElementById(id); };
+    try { const app = initializeApp(FIREBASE_CONFIG); db = getFirestore(app); auth = getAuth(app); } catch (e) { db = null; }
+
+    function note(t) { const b = $('cc-msgs'); b.textContent = ''; const p = document.createElement('p'); p.className = 'cc-hint'; p.textContent = t; b.appendChild(p); }
+    function link(label, fn) { const b = document.createElement('button'); b.type = 'button'; b.className = 'cc-nickbtn'; b.textContent = label; b.onclick = fn; return b; }
+
+    function applyState() {
+      updateBell(); $('cc-adminbtn').hidden = !(state === 'in' && isAdmin);
+      const chan = current.indexOf('dm:') !== 0, lk = chan && !!lockedSet[current], on = document.querySelector('#cc-tabs button.on');
+      $('cc-slowbtn').hidden = !(state === 'in' && isAdmin && chan); $('cc-lockbtn').hidden = !(state === 'in' && isAdmin && chan); $('cc-lockbtn').textContent = lk ? '🔓 Unlock' : '🔒 Lock';
+      const sl = chan ? Number(slowMap[current]) || 0 : 0;
+      if (on) $('cc-chname').textContent = on.dataset.label + (lk ? ' 🔒 admins only' : '') + (sl ? ' 🐢 ' + sl + 's' : '') + (isMuted() ? ' 🔇 you’re muted' : '');
+      const me = $('cc-me'); me.textContent = '';
+      $('cc-login').hidden = state === 'in'; $('cc-send').hidden = state !== 'in' || isLocked() || isMuted();
+      $('cc-req').hidden = !(state === 'denied' || (state === 'in' && reqOpen));
+      if (state === 'in') {
+        me.append(nick + ' · ');
+        me.append(link('request new name', function () { reqOpen = !reqOpen; applyState(); if (reqOpen) $('cc-reqname').focus(); }), ' · ');
+        me.append(link('sign out', function () { signOut(auth); }));
+      }
+      $('cc-loginmsg').textContent = state === 'banned' ? 'You’ve been banned from this chat. Ask an admin.' : state === 'denied' ? 'That Google account isn’t approved yet. Ask for a nickname below and the owner will review it.'
+        : state === 'loading' ? 'Checking sign-in…' : 'Sign in with your Google account to chat.';
+      $('cc-signin').hidden = state === 'loading';
+      $('cc-signin').textContent = (state === 'denied' || state === 'banned') ? 'Try another account' : 'Sign in with Google';
+    }
+
+    function render(msgs) {
+      lastMsgs = msgs; const box = $('cc-msgs');
+      const stick = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+      box.textContent = '';
+      if (!msgs.length) { note('No messages yet. Say hi!'); return; }
+      msgs.forEach(function (m) {
+        const el = document.createElement('div'); el.className = 'cc-m' + (state === 'in' && m.name === nick ? ' mine' : '');
+        const b = document.createElement('b'); b.textContent = m.name || 'Someone';
+        const t = document.createElement('time'); t.textContent = new Date(m.ts || 0).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + (m.edited ? ' (edited)' : '');
+        el.append(b, t);
+        const own = m.id && m.uid && m.uid === myUid;
+        if (m.id && state === 'in') {
+          const act = document.createElement('span'); act.className = 'cc-act';
+          if (own && m.text) act.append(actBtn('✏️', function () { editMsg(m); }));
+          if (own || isAdmin) act.append(actBtn('🗑', function () { delMsg(m); }));
+          if (!own) act.append(actBtn('🚩', function () { reportMsg(m); }));
+          el.append(act);
+        }
+        if (m.poll && Array.isArray(m.poll.opts)) el.append(pollBlock(m));
+        else if (m.text) { const p = document.createElement('p'); richText(p, String(m.text)); el.append(p); }
+        if (typeof m.img === 'string' && /^data:image\/(jpeg|png|gif|webp);base64,/.test(m.img)) {
+          const i = document.createElement('img'); i.className = 'cc-img'; i.src = m.img; i.alt = 'photo'; i.onclick = function () { i.classList.toggle('big'); }; el.append(i);
+        }
+        box.appendChild(el);
+      });
+      if (stick) box.scrollTop = box.scrollHeight;
+    }
+
+    function stop() { if (unsub) { unsub(); unsub = null; } stopTyping(); }
+
+    function pathFor(c) {
+      if (c.indexOf('dm:') === 0) return ['dms', [nick, c.slice(3)].sort().join('__'), 'messages'];
+      return ['channels', c, 'messages'];
+    }
+
+    let peopleUnsub = null;
+    function renderPeople(names) {
+      document.querySelectorAll('.cc-dmitem').forEach(function (n) { n.remove(); });
+      if (state !== 'in') return;
+      const cat = document.createElement('div'); cat.className = 'cc-cat cc-dmitem'; cat.textContent = 'Direct Messages'; $('cc-tabs').appendChild(cat);
+      if (typeof names === 'string' || !names.length) {
+        const hint = document.createElement('div'); hint.className = 'cc-dmitem cc-dmhint';
+        hint.textContent = typeof names === 'string' ? names : 'Nobody else has signed in yet.'; $('cc-tabs').appendChild(hint); return;
+      }
+      names.forEach(function (n) {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'cc-dmitem' + (current === 'dm:' + n ? ' on' : '');
+        b.dataset.c = 'dm:' + n; b.dataset.label = '💬 ' + n; b.textContent = '💬 ' + n;
+        b.onclick = function () { openChannel('dm:' + n); }; $('cc-tabs').appendChild(b);
+      });
+    }
+    function stopPeople() { if (peopleUnsub) { peopleUnsub(); peopleUnsub = null; } renderPeople([]); }
+    function startPeople() {
+      stopPeople();
+      if (!db || state !== 'in') return;
+      setDoc(doc(db, 'people', nick), { ts: Date.now() }).catch(function () {});
+      peopleUnsub = onSnapshot(collection(db, 'people'), function (s) {
+        const list = s.docs.map(function (d) { return d.id; }).filter(function (n) { return n !== nick; }).sort(function (a, b) { return a.toLowerCase() < b.toLowerCase() ? -1 : 1; });
+        knownNames = list.concat([nick]); renderPeople(list); list.forEach(function (n) { watch('dm:' + n); }); updateBadges();
+      }, function (e) { renderPeople('Couldn’t load people (' + (e.code || 'error') + ').'); });
+    }
+
+    const unread = {}, watchers = {};
+    const baseTitle = document.title;
+    let toastTimer = null, toastKey = '';
+
+    function updateBell() { $('cc-bell').hidden = !('Notification' in window) || Notification.permission !== 'default'; }
+    $('cc-bell').onclick = async function () { try { await Notification.requestPermission(); } catch (e) {} updateBell(); };
+
+    function updateBadges() {
+      document.querySelectorAll('#cc-tabs button').forEach(function (b) {
+        const old = b.querySelector('.cc-badge'); if (old) old.remove();
+        const n = unread[b.dataset.c];
+        if (n) { const s = document.createElement('span'); s.className = 'cc-badge'; s.textContent = n > 99 ? '99+' : String(n); b.prepend(s); }
+      });
+      const total = Object.keys(unread).reduce(function (a, k) { return a + unread[k]; }, 0);
+      document.title = total ? '(' + total + ') ' + baseTitle : baseTitle;
+      const tile = document.querySelector('a.tile[href="#chat"]');
+      if (tile) {
+        let tb = tile.querySelector('.cc-tilebadge');
+        if (total && !tb) { tb = document.createElement('span'); tb.className = 'cc-tilebadge'; tile.appendChild(tb); }
+        if (tb) { if (total) tb.textContent = total > 99 ? '99+' : String(total); else tb.remove(); }
+      }
+    }
+
+    function goTo(key) { $('cc-toast').hidden = true; openChat(); openChannel(key); }
+    function toast(title, body, key) {
+      const t = $('cc-toast'); t.textContent = ''; toastKey = key;
+      const b = document.createElement('b'); b.textContent = title; t.append(b, body); t.hidden = false;
+      clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.hidden = true; }, 6000);
+    }
+    $('cc-toast').onclick = function () { if (toastKey) goTo(toastKey); else $('cc-toast').hidden = true; };
+
+    function viewing(key) { return !$('cc-overlay').hidden && current === key && !document.hidden && document.hasFocus(); }
+    function notify(key, m) {
+      if (viewing(key)) return;
+      unread[key] = (unread[key] || 0) + 1; updateBadges();
+      const lt = String(m.text || '').toLowerCase(), ment = lt.indexOf('@' + nick.toLowerCase()) >= 0, all = lt.indexOf('@everyone') >= 0;
+      const title = String(m.name || 'Someone') + (all ? ' pinged everyone' : ment ? ' mentioned you' : '') + (key.indexOf('dm:') === 0 ? '' : ' in #' + key);
+      const body = String(m.text || '').slice(0, 120);
+      if ((document.hidden || !document.hasFocus()) && 'Notification' in window && Notification.permission === 'granted') {
+        try { const n = new Notification(title, { body: body, tag: key }); n.onclick = function () { window.focus(); goTo(key); n.close(); }; return; } catch (e) {}
+      }
+      toast(title, body, key);
+    }
+
+    function watch(key) {
+      if (watchers[key] || !db || state !== 'in') return;
+      let first = true;
+      watchers[key] = onSnapshot(query(collection(db, ...pathFor(key)), orderBy('ts', 'desc'), limit(1)), function (s) {
+        if (first) { first = false; return; }
+        s.docChanges().forEach(function (ch) { if (ch.type === 'added') { const m = ch.doc.data(); if (m.name !== nick) notify(key, m); } });
+      }, function (e) { delete watchers[key]; toast('Alerts off for ' + (key.indexOf('dm:') === 0 ? key.slice(3) : '#' + key), 'Couldn’t start (' + (e.code || 'error') + ')', ''); });
+    }
+    function startWatch() { CHANNELS.forEach(function (c) { if (c.id) watch(c.id); }); }
+    function stopWatch() {
+      Object.keys(watchers).forEach(function (k) { watchers[k](); delete watchers[k]; });
+      Object.keys(unread).forEach(function (k) { delete unread[k]; });
+      updateBadges();
+    }
+    window.addEventListener('focus', function () { if (!$('cc-overlay').hidden && unread[current]) { unread[current] = 0; updateBadges(); } });
+
+    let filterWords = [], slowMap = {}, muteUntil = 0, lastCh = {}, setUnsubs = [], lockedSet = {}, lockedUnsub = null, myUid = '', isAdmin = false, knownNames = [], adminUnsubs = [];
+    function esc(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+    function actBtn(label, fn) { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.onclick = fn; return b; }
+    function richText(p, text) {
+      const names = knownNames.concat(['everyone']).filter(Boolean).sort(function (a, b) { return b.length - a.length; }).map(esc);
+      if (!names.length) { p.textContent = text; return; }
+      const re = new RegExp('@(' + names.join('|') + ')', 'gi'); let last = 0, m;
+      while ((m = re.exec(text))) {
+        if (m.index > last) p.append(text.slice(last, m.index));
+        const s = document.createElement('span'); s.className = 'cc-mention' + (m[1].toLowerCase() === nick.toLowerCase() || m[1].toLowerCase() === 'everyone' ? ' me' : ''); s.textContent = m[0]; p.append(s); last = m.index + m[0].length;
+      }
+      p.append(text.slice(last));
+    }
+    function editMsg(m) {
+      const t = prompt('Edit your message', m.text); if (t === null) return;
+      const v = t.trim().slice(0, 500); if (!v) return;
+      updateDoc(doc(db, ...pathFor(current), m.id), { text: v, edited: true }).catch(function () { toast('Couldn’t edit', 'Try again.', ''); });
+    }
+    function delMsg(m) {
+      if (!confirm('Delete this message?')) return;
+      deleteDoc(doc(db, ...pathFor(current), m.id)).then(function () { if (isAdmin && m.uid !== myUid) modLog('deleted message', String(m.name) + ': ' + String(m.text || '[photo]').slice(0, 60)); }).catch(function () { toast('Couldn’t delete', 'Try again.', ''); });
+    }
+    function toData(f) {
+      return new Promise(function (res, rej) {
+        const r = new FileReader(); r.onerror = function () { rej(new Error('Couldn’t read that file.')); };
+        r.onload = function () {
+          if (f.type === 'image/gif') { if (f.size <= 500000) res(r.result); else rej(new Error('GIFs must be under 500 KB.')); return; }
+          const im = new Image(); im.onerror = function () { rej(new Error('That isn’t a picture I can use.')); };
+          im.onload = function () {
+            let s = Math.min(1, 900 / Math.max(im.width, im.height)), q = 0.8;
+            for (let i = 0; i < 5; i++) {
+              const c = document.createElement('canvas'); c.width = Math.round(im.width * s); c.height = Math.round(im.height * s);
+              c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+              const out = c.toDataURL('image/jpeg', q); if (out.length < 650000) return res(out); s *= 0.7; q *= 0.85;
+            }
+            rej(new Error('That picture is too big.'));
+          };
+          im.src = r.result;
+        };
+        r.readAsDataURL(f);
+      });
+    }
+    $('cc-attach').onclick = function () { $('cc-file').click(); };
+    $('cc-file').onchange = async function () {
+      const f = this.files[0]; this.value = ''; if (!f || state !== 'in') return;
+      try {
+        const img = await toData(f);
+        await addDoc(collection(db, ...pathFor(current)), { name: nick, text: $('cc-text').value.trim().slice(0, 500), ts: Date.now(), uid: myUid, img: img });
+        $('cc-text').value = ''; $('cc-go').disabled = true;
+      } catch (e) { toast('Photo didn’t send', String(e.message || e.code || 'Try a smaller picture.'), ''); }
+    };
+
+    function isLocked() { return current.indexOf('dm:') !== 0 && !!lockedSet[current] && !isAdmin; }
+    function isMuted() { return Date.now() < muteUntil; }
+    function modLog(a, t) { if (isAdmin) addDoc(collection(db, 'modlog'), { by: nick, action: a, target: String(t).slice(0, 120), ts: Date.now() }).catch(function () {}); }
+    function reportMsg(m) {
+      if (!confirm('Report this message to the admins?')) return;
+      addDoc(collection(db, 'reports'), { path: pathFor(current).concat([m.id]).join('/'), name: String(m.name || '').slice(0, 20), text: String(m.text || '[photo]').slice(0, 200), by: nick, ts: Date.now() })
+        .then(function () { toast('Reported', 'Thanks. The admins will take a look.', ''); }).catch(function () { toast('Couldn’t report', 'Try again.', ''); });
+    }
+    function stopLocked() { setUnsubs.forEach(function (u) { u(); }); setUnsubs = []; lockedSet = {}; filterWords = []; slowMap = {}; muteUntil = 0; }
+    function startLocked() {
+      stopLocked(); if (!db || state !== 'in') return;
+      const em = (auth.currentUser.email || '').toLowerCase(), q = function () {};
+      setUnsubs.push(onSnapshot(collection(db, 'locked'), function (s) { lockedSet = {}; s.docs.forEach(function (d) { lockedSet[d.id] = true; }); applyState(); }, q));
+      setUnsubs.push(onSnapshot(doc(db, 'settings', 'filter'), function (s) { filterWords = s.exists() && Array.isArray(s.data().words) ? s.data().words.map(function (w) { return String(w).toLowerCase(); }).filter(Boolean) : []; }, q));
+      setUnsubs.push(onSnapshot(doc(db, 'settings', 'slow'), function (s) { slowMap = s.exists() ? s.data() : {}; applyState(); }, q));
+      setUnsubs.push(onSnapshot(doc(db, 'mutes', em), function (s) { muteUntil = s.exists() ? Number(s.data().until) || 0 : 0; applyState(); if (muteUntil > Date.now()) setTimeout(applyState, muteUntil - Date.now() + 500); }, q));
+    }
+    $('cc-lockbtn').onclick = function () {
+      const was = !!lockedSet[current];
+      (was ? deleteDoc(doc(db, 'locked', current)) : setDoc(doc(db, 'locked', current), { ts: Date.now() }))
+        .then(function () { modLog(was ? 'unlocked channel' : 'locked channel', '#' + current); }).catch(function () { toast('Couldn’t change the lock', 'Try again.', ''); });
+    };
+    $('cc-slowbtn').onclick = function () {
+      const t = prompt('Slow mode for #' + current + ': seconds between messages (0 = off)', String(Number(slowMap[current]) || 0)); if (t === null) return;
+      const n = Math.max(0, Math.min(3600, Math.floor(Number(t) || 0)));
+      setDoc(doc(db, 'settings', 'slow'), { [current]: n }, { merge: true }).then(function () { modLog(n ? 'set slow mode' : 'turned off slow mode', '#' + current + (n ? ' ' + n + 's' : '')); });
+    };
+    function stopAdmin() { adminUnsubs.forEach(function (u) { u(); }); adminUnsubs = []; }
+    function arow(parts) { const d = document.createElement('div'); d.className = 'cc-arow'; d.append(...parts); return d; }
+    function adminView(on) {
+      $('cc-adminview').hidden = !on; document.querySelector('.cc-body').hidden = on; stopAdmin();
+      if (!on || !isAdmin) return;
+      const v = $('cc-adminview'); v.textContent = '';
+      const H = function (t) { const e = document.createElement('h3'); e.textContent = t; return e; };
+      const D = function () { return document.createElement('div'); };
+      const reqs = D(), reps = D(), mems = D(), logs = D(), none = function () {};
+      let memDocs = [], mutes = {}, bans = {};
+      const em = document.createElement('input'), nn = document.createElement('input'), ta = document.createElement('input'), form = document.createElement('form');
+      em.placeholder = 'Google email'; nn.placeholder = 'Nickname'; nn.maxLength = 20; ta.placeholder = 'banned words, separated by commas'; form.className = 'cc-arow';
+      const addb = document.createElement('button'); addb.textContent = 'Add member'; form.append(em, nn, addb);
+      form.onsubmit = function (e) { e.preventDefault(); const a = em.value.trim().toLowerCase(), n = nn.value.trim(); if (!a || !n) return; setDoc(doc(db, 'members', a), { nickname: n }).then(function () { modLog('added member', a + ' as ' + n); em.value = ''; nn.value = ''; }); };
+      const fr = arow([ta, actBtn('Save filter', function () {
+        const words = ta.value.split(',').map(function (w) { return w.trim().toLowerCase(); }).filter(Boolean);
+        setDoc(doc(db, 'settings', 'filter'), { words: words }).then(function () { modLog('updated word filter', words.length + ' words'); });
+      })]);
+      v.append(actBtn('← Back to chat', function () { adminView(false); }), H('Requests'), reqs, H('Reports'), reps, H('Members'), form, mems, H('Word filter'), fr, H('Mod log'), logs);
+      const when = function (t) { return new Date(t || 0).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); };
+      function drawMembers() {
+        mems.textContent = '';
+        memDocs.slice().sort(function (a, b) { return a.n.toLowerCase() < b.n.toLowerCase() ? -1 : 1; }).forEach(function (m) {
+          const muted = (mutes[m.id] || 0) > Date.now();
+          mems.append(arow([m.n + ' (' + m.id + ')' + (bans[m.id] ? ' 🚫 banned' : '') + (muted ? ' 🔇 muted' : ''),
+            actBtn('Rename', function () { const t = prompt('New nickname for ' + m.id, m.n); if (t && t.trim()) setDoc(doc(db, 'members', m.id), { nickname: t.trim().slice(0, 20) }).then(function () { modLog('renamed', m.n + ' to ' + t.trim()); }); }),
+            muted ? actBtn('Unmute', function () { deleteDoc(doc(db, 'mutes', m.id)).then(function () { modLog('unmuted', m.n); }); })
+                  : actBtn('Mute', function () { const n = Number(prompt('Mute ' + m.n + ' for how many minutes?', '10')); if (n > 0) setDoc(doc(db, 'mutes', m.id), { until: Date.now() + n * 60000 }).then(function () { modLog('muted', m.n + ' for ' + n + ' min'); }); }),
+            bans[m.id] ? actBtn('Unban', function () { deleteDoc(doc(db, 'bans', m.id)).then(function () { modLog('unbanned', m.n); }); })
+                       : actBtn('Ban', function () { if (confirm('Ban ' + m.n + ' from the chat?')) setDoc(doc(db, 'bans', m.id), { ts: Date.now() }).then(function () { modLog('banned', m.n); }); }),
+            actBtn('Remove', function () { if (confirm('Remove ' + m.id + ' from the member list?')) deleteDoc(doc(db, 'members', m.id)).then(function () { modLog('removed member', m.n); }); })]));
+        });
+      }
+      const fail = function (el) { return function () { el.textContent = 'Couldn’t load.'; }; };
+      adminUnsubs.push(onSnapshot(doc(db, 'settings', 'filter'), function (s) { if (document.activeElement !== ta) ta.value = s.exists() && Array.isArray(s.data().words) ? s.data().words.join(', ') : ''; }, none));
+      adminUnsubs.push(onSnapshot(collection(db, 'requests'), function (s) {
+        reqs.textContent = ''; if (!s.size) { reqs.append('No requests.'); return; }
+        s.docs.forEach(function (d) { const r = d.data(); reqs.append(arow([d.id + ' → ' + r.nickname,
+          actBtn('Approve', async function () { await setDoc(doc(db, 'members', d.id), { nickname: String(r.nickname).slice(0, 20) }); await deleteDoc(doc(db, 'requests', d.id)); modLog('approved', d.id + ' as ' + r.nickname); }),
+          actBtn('Reject', function () { deleteDoc(doc(db, 'requests', d.id)); modLog('rejected request', d.id); })])); });
+      }, fail(reqs)));
+      adminUnsubs.push(onSnapshot(collection(db, 'reports'), function (s) {
+        reps.textContent = ''; if (!s.size) { reps.append('No reports.'); return; }
+        s.docs.forEach(function (d) { const r = d.data(); reps.append(arow([r.by + ' reported ' + r.name + ': “' + r.text + '”',
+          actBtn('Delete message', function () { deleteDoc(doc(db, ...String(r.path).split('/'))).catch(none).then(function () { modLog('deleted reported message', r.name + ': ' + String(r.text).slice(0, 50)); deleteDoc(doc(db, 'reports', d.id)); }); }),
+          actBtn('Dismiss', function () { deleteDoc(doc(db, 'reports', d.id)); modLog('dismissed report', r.name); })])); });
+      }, fail(reps)));
+      adminUnsubs.push(onSnapshot(collection(db, 'members'), function (s) { memDocs = s.docs.map(function (d) { return { id: d.id, n: String(d.data().nickname) }; }); drawMembers(); }, fail(mems)));
+      adminUnsubs.push(onSnapshot(collection(db, 'mutes'), function (s) { mutes = {}; s.docs.forEach(function (d) { mutes[d.id] = Number(d.data().until) || 0; }); drawMembers(); }, none));
+      adminUnsubs.push(onSnapshot(collection(db, 'bans'), function (s) { bans = {}; s.docs.forEach(function (d) { bans[d.id] = true; }); drawMembers(); }, none));
+      adminUnsubs.push(onSnapshot(query(collection(db, 'modlog'), orderBy('ts', 'desc'), limit(30)), function (s) {
+        logs.textContent = ''; if (!s.size) { logs.append('Nothing logged yet.'); return; }
+        s.docs.forEach(function (d) { const l = d.data(); logs.append(arow([when(l.ts) + ' — ' + l.by + ': ' + l.action + (l.target ? ' (' + l.target + ')' : '')])); });
+      }, fail(logs)));
+    }
+    $('cc-adminbtn').onclick = function () { adminView(true); };
+
+    let typers = {}, typingUnsub = null, typingTimer = null, lastTyped = 0;
+    function convKey(c) { return c.indexOf('dm:') === 0 ? 'dm:' + [nick, c.slice(3)].sort().join('__') : c; }
+    function drawTyping() {
+      const now = Date.now(), names = Object.keys(typers).filter(function (n) { return n !== nick && now - typers[n] < 5000; });
+      $('cc-typing').textContent = !names.length ? '' : names.length === 1 ? names[0] + ' is typing…' : names.length === 2 ? names.join(' and ') + ' are typing…' : 'Several people are typing…';
+    }
+    function stopTyping() { if (typingUnsub) { typingUnsub(); typingUnsub = null; } clearInterval(typingTimer); typers = {}; drawTyping(); }
+    function watchTyping(c) {
+      stopTyping(); if (!db || state !== 'in') return;
+      let first = true;
+      typingUnsub = onSnapshot(collection(db, 'typing', convKey(c), 'users'), function (s) {
+        if (first) { first = false; return; }
+        s.docChanges().forEach(function (ch) { if (ch.type !== 'removed') typers[ch.doc.id] = Date.now(); }); drawTyping();
+      }, function () {});
+      typingTimer = setInterval(drawTyping, 1000);
+    }
+    function pingTyping() {
+      if (!db || state !== 'in' || Date.now() - lastTyped < 2500) return; lastTyped = Date.now();
+      setDoc(doc(db, 'typing', convKey(current), 'users', nick), { ts: Date.now() }).catch(function () {});
+    }
+
+    function vote(m, i) {
+      if (current.indexOf('dm:') === 0 || state !== 'in') return;
+      setDoc(doc(db, ...pathFor(current), m.id), { votes: { [nick]: i } }, { merge: true }).catch(function () { toast('Couldn’t vote', 'Try again.', ''); });
+    }
+    function pollBlock(m) {
+      const votes = m.votes || {}, counts = m.poll.opts.map(function () { return 0; }); let mine = -1;
+      Object.keys(votes).forEach(function (k) { const i = votes[k]; if (counts[i] !== undefined) counts[i]++; if (k === nick) mine = i; });
+      const total = counts.reduce(function (a, b) { return a + b; }, 0), box = document.createElement('div'); box.className = 'cc-poll';
+      const q = document.createElement('b'); q.textContent = '📊 ' + String(m.poll.q || m.text || ''); box.append(q);
+      m.poll.opts.forEach(function (o, i) {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'cc-opt' + (mine === i ? ' on' : '');
+        b.style.setProperty('--pct', total ? Math.round(counts[i] / total * 100) + '%' : '0%'); b.textContent = String(o) + ' — ' + counts[i];
+        b.onclick = function () { vote(m, i); }; box.append(b);
+      });
+      const t = document.createElement('div'); t.style.fontSize = '12px'; t.style.opacity = '0.7'; t.textContent = total + (total === 1 ? ' vote' : ' votes'); box.append(t);
+      return box;
+    }
+    $('cc-poll').onclick = function () {
+      if (state !== 'in' || current.indexOf('dm:') === 0) { toast('Polls are for channels', 'Open a channel to start a poll.', ''); return; }
+      const q = (prompt('Poll question?') || '').trim().slice(0, 200); if (!q) return;
+      const o = (prompt('Options, separated by commas (2 to 6)?') || '').split(',').map(function (s) { return s.trim().slice(0, 60); }).filter(Boolean).slice(0, 6);
+      if (o.length < 2) { toast('Need at least 2 options', 'Separate them with commas.', ''); return; }
+      if (!isAdmin) { const lw = (q + ' ' + o.join(' ')).toLowerCase(); if (filterWords.some(function (w) { return lw.indexOf(w) >= 0; })) { toast('Poll blocked', 'It has a word that isn’t allowed here.', ''); return; } }
+      addDoc(collection(db, ...pathFor(current)), { name: nick, text: q, ts: Date.now(), uid: myUid, poll: { q: q, opts: o }, votes: {} }).catch(function () { toast('Couldn’t post the poll', 'You may be muted or the channel is locked.', ''); });
+    };
+
+    function openChannel(c) {
+      current = c;
+      document.querySelectorAll('#cc-tabs button').forEach(function (b) { const on = b.dataset.c === c; b.classList.toggle('on', on); if (on) $('cc-chname').textContent = b.dataset.label; });
+      unread[c] = 0; updateBadges(); applyState();
+      stop();
+      if (!db) { note('Chat isn’t connected right now.'); return; }
+      if (state !== 'in') { note(state === 'loading' ? 'Checking sign-in…' : 'Sign in with an approved account to see the chat.'); return; }
+      watchTyping(c);
+      note('Loading messages…');
+      const q = query(collection(db, ...pathFor(c)), orderBy('ts', 'desc'), limit(100));
+      unsub = onSnapshot(q, function (s) { render(s.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); }).reverse()); $('cc-msgs').scrollTop = $('cc-msgs').scrollHeight; },
+        function (e) { note('Couldn’t load messages (' + (e.code || 'error') + ').'); });
+    }
+
+    CHANNELS.forEach(function (c) {
+      if (c.cat) { const s = document.createElement('div'); s.className = 'cc-cat'; s.textContent = c.cat; $('cc-tabs').appendChild(s); return; }
+      const b = document.createElement('button'); b.type = 'button'; b.dataset.c = c.id; b.dataset.label = c.label; b.textContent = c.label;
+      b.onclick = function () { openChannel(c.id); }; $('cc-tabs').appendChild(b);
+    });
+
+    function openChat() {
+      $('cc-overlay').hidden = false; applyState();
+      if (!started) { started = true; openChannel(current); } else if (!unsub) openChannel(current);
+      if (state === 'in') setTimeout(function () { $('cc-text').focus(); }, 50);
+    }
+    function closeChat() { $('cc-overlay').hidden = true; adminView(false); stop(); }
+
+    window.addEventListener('openchat', openChat);
+    $('cc-close').onclick = closeChat;
+    $('cc-overlay').addEventListener('click', function (e) { if (e.target === $('cc-overlay')) closeChat(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('cc-overlay').hidden) closeChat(); });
+
+    $('cc-signin').onclick = async function () {
+      if (!auth) return;
+      try {
+        if (state === 'denied' || state === 'banned') await signOut(auth);
+        const prov = new GoogleAuthProvider(); prov.setCustomParameters({ prompt: 'select_account' });
+        await signInWithPopup(auth, prov);
+      } catch (e) { $('cc-loginmsg').textContent = 'Sign-in didn’t finish (' + (e.code || 'error') + '). Try again.'; }
+    };
+
+    $('cc-req').onsubmit = async function (e) {
+      e.preventDefault();
+      const v = $('cc-reqname').value.trim().slice(0, 20), u = auth && auth.currentUser;
+      if (!v || !u) return;
+      try {
+        await setDoc(doc(db, 'requests', (u.email || '').toLowerCase()), { nickname: v, ts: Date.now() });
+        $('cc-reqname').value = ''; $('cc-reqname').placeholder = 'Request sent! The owner will review it.';
+      } catch (err) { $('cc-reqname').placeholder = 'Couldn’t send the request. Try again.'; }
+    };
+
+    if (auth) {
+      onAuthStateChanged(auth, async function (u) {
+        stop(); stopPeople(); stopWatch(); stopLocked(); adminView(false); reqOpen = false; myUid = u ? u.uid : ''; isAdmin = false;
+        if (current.indexOf('dm:') === 0) current = 'announcements';
+        if (!u) { state = 'out'; nick = ''; }
+        else {
+          try {
+            const s = await getDoc(doc(db, 'members', (u.email || '').toLowerCase()));
+            if (s.exists() && s.data().nickname) { nick = String(s.data().nickname); state = 'in'; try { if ((await getDoc(doc(db, 'bans', (u.email || '').toLowerCase()))).exists()) state = 'banned'; } catch (e3) {}
+            try { isAdmin = (await getDoc(doc(db, 'admins', (u.email || '').toLowerCase()))).exists(); } catch (e2) {} }
+            else state = 'denied';
+          } catch (e) { state = 'denied'; }
+        }
+        applyState();
+        if (state === 'in') { startPeople(); startWatch(); startLocked(); } else stopPeople();
+        if (!$('cc-overlay').hidden) openChannel(current);
+      });
+    } else { state = 'out'; }
+    applyState();
+
+    function suggestions() {
+      const el = $('cc-text'), before = el.value.slice(0, el.selectionStart), i = before.lastIndexOf('@');
+      if (i < 0 || (i > 0 && !/\s/.test(before[i - 1]))) return null;
+      const q = before.slice(i + 1).toLowerCase();
+      if (q.length > 20) return null;
+      const list = knownNames.concat(isAdmin ? ['everyone'] : []).filter(function (n) { return n && n !== nick && n.toLowerCase().indexOf(q) === 0 && n.toLowerCase() !== q; }).slice(0, 6);
+      return list.length ? { i: i, list: list } : null;
+    }
+    function pick(n, i) {
+      const el = $('cc-text'), after = el.value.slice(el.selectionStart), ins = el.value.slice(0, i) + '@' + n + ' ';
+      el.value = ins + after; el.focus(); el.setSelectionRange(ins.length, ins.length); updateSugg(); $('cc-go').disabled = !el.value.trim();
+    }
+    function updateSugg() {
+      const box = $('cc-sugg'), s = suggestions(); box.textContent = '';
+      if (!s) { box.hidden = true; return; }
+      s.list.forEach(function (n) {
+        const b = document.createElement('button'); b.type = 'button'; b.textContent = '@' + n;
+        b.onmousedown = function (e) { e.preventDefault(); pick(n, s.i); }; box.appendChild(b);
+      });
+      box.hidden = false;
+    }
+    $('cc-text').oninput = function () { $('cc-go').disabled = !$('cc-text').value.trim(); updateSugg(); pingTyping(); };
+    $('cc-text').addEventListener('click', updateSugg);
+    $('cc-text').addEventListener('keyup', function (e) { if (e.key.indexOf('Arrow') === 0) updateSugg(); });
+    $('cc-text').addEventListener('keydown', function (e) {
+      const s = suggestions();
+      if (e.key === 'Tab' && s) { e.preventDefault(); pick(s.list[0], s.i); }
+      else if (e.key === 'Escape' && !$('cc-sugg').hidden) { e.stopPropagation(); $('cc-sugg').hidden = true; }
+    });
+    $('cc-send').onsubmit = async function (e) {
+      e.preventDefault(); const v = $('cc-text').value.trim().slice(0, 500);
+      if (!v || !db || state !== 'in' || isLocked() || isMuted() || Date.now() - lastSend < 1500) return;
+      if (!isAdmin) {
+        const lw = v.toLowerCase();
+        if (lw.indexOf('@everyone') >= 0) { toast('Only admins can use @everyone', 'Mention people by name instead.', ''); return; }
+        if (filterWords.some(function (w) { return lw.indexOf(w) >= 0; })) { toast('Message blocked', 'It has a word that isn’t allowed here.', ''); return; }
+        const sl = Number(slowMap[current]) || 0, wait = sl * 1000 - (Date.now() - (lastCh[current] || 0));
+        if (sl && wait > 0) { toast('Slow mode', 'Wait ' + Math.ceil(wait / 1000) + 's before posting again.', ''); return; }
+      }
+      lastCh[current] = Date.now();
+      lastSend = Date.now(); $('cc-text').value = ''; $('cc-sugg').hidden = true; $('cc-go').disabled = true;
+      try { await addDoc(collection(db, ...pathFor(current)), { name: nick, text: v, ts: Date.now(), uid: myUid }); }
+      catch (err) { $('cc-text').value = v; $('cc-go').disabled = false; $('cc-text').placeholder = 'Couldn’t send. Check Firebase sign-in and rules.'; }
+    };
+  </script>
+
+  <script>
+    (function () {
+      /* ADD YOUR WALLPAPERS HERE.
+         1. Upload the picture into a folder called "wallpapers" in your repo.
+         2. Add one line below with a name and the file path.
+         A wallpaper whose file is missing simply doesn't show up in the list. */
+      const WALLPAPERS = [
+        { name: 'Cherry blossoms', file: 'wallpapers/sakura.jpg' },
+        { name: 'Night sky', file: 'wallpapers/night.jpg' },
+        { name: 'Ocean', file: 'wallpapers/ocean.jpg' }
+      ];
+      const $ = function (id) { return document.getElementById(id); };
+      const KEY = 'ch-wp', KEY_C = 'ch-wp-custom';
+      let choice = 'default', custom = '';
+      try { choice = localStorage.getItem(KEY) || 'default'; custom = localStorage.getItem(KEY_C) || ''; } catch (e) {}
+      if (choice === 'custom' && !custom) choice = 'default';
+
+      function say(t) { $('st-msg').textContent = t; }
+      function save() { try { localStorage.setItem(KEY, choice); return true; } catch (e) { return false; } }
+
+      function apply() {
+        const el = $('wp-custom'); let url = '';
+        if (choice === 'custom') url = custom; else if (choice.indexOf('repo:') === 0) url = choice.slice(5);
+        if (url) { el.style.setProperty('--cwp', 'url("' + url.replace(/"/g, '%22') + '")'); el.classList.add('on'); } else el.classList.remove('on');
+        document.querySelectorAll('.st-thumb').forEach(function (b) { b.classList.toggle('on', b.dataset.k === choice); });
+        $('st-rm').hidden = !custom;
+      }
+      function pick(k) { choice = k; save(); apply(); }
+
+      function thumb(k, label, img) {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'st-thumb'; b.dataset.k = k;
+        if (img) b.style.backgroundImage = 'url("' + img.replace(/"/g, '%22') + '")';
+        const s = document.createElement('span'); s.textContent = label; b.appendChild(s);
+        b.onclick = function () { pick(k); }; return b;
+      }
+      function build() {
+        const g = $('st-grid'); g.textContent = '';
+        g.appendChild(thumb('default', 'Default', 'bg-light.gif'));
+        if (custom) g.appendChild(thumb('custom', 'My wallpaper', custom));
+        WALLPAPERS.forEach(function (w) {
+          const im = new Image();
+          im.onload = function () { const t = thumb('repo:' + w.file, w.name, w.file); g.appendChild(t); apply(); };
+          im.src = w.file;
+        });
+        apply();
+      }
+
+      $('st-add').onclick = function () { $('st-file').click(); };
+      $('st-rm').onclick = function () {
+        custom = ''; try { localStorage.removeItem(KEY_C); } catch (e) {}
+        if (choice === 'custom') choice = 'default'; save(); build(); say('Removed.');
+      };
+      $('st-file').onchange = function () {
+        const f = this.files[0]; this.value = ''; if (!f) return;
+        if (!/^image\//.test(f.type)) { say('That isn’t a picture file.'); return; }
+        const r = new FileReader(); r.onerror = function () { say('Couldn’t read that file.'); };
+        r.onload = function () {
+          function done(data) {
+            custom = data; choice = 'custom';
+            let ok = true; try { localStorage.setItem(KEY_C, data); } catch (e) { ok = false; }
+            save(); build();
+            say(ok ? 'Done! Your wallpaper is saved on this device.' : 'Using it for now, but it was too big to save for next time.');
+          }
+          if (f.type === 'image/gif' && f.size <= 2500000) { done(r.result); return; }
+          const im = new Image(); im.onerror = function () { say('That picture didn’t load. Try a JPG or PNG.'); };
+          im.onload = function () {
+            const s = Math.min(1, 1920 / Math.max(im.width, im.height)), c = document.createElement('canvas');
+            c.width = Math.round(im.width * s); c.height = Math.round(im.height * s);
+            c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+            let q = 0.85, out = c.toDataURL('image/jpeg', q);
+            while (out.length > 3500000 && q > 0.4) { q -= 0.15; out = c.toDataURL('image/jpeg', q); }
+            done(out);
+          };
+          im.src = r.result;
+        };
+        r.readAsDataURL(f);
+      };
+
+      function open() { $('st-overlay').hidden = false; say(''); }
+      function close() { $('st-overlay').hidden = true; }
+      $('st-gear').onclick = open; $('st-close').onclick = close;
+      $('st-overlay').addEventListener('click', function (e) { if (e.target === $('st-overlay')) close(); });
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('st-overlay').hidden) close(); });
+      build();
+    })();
+  </script>
+  <script>
+    (function () {
+      const cv = document.getElementById('trail'), ctx = cv.getContext('2d');
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const COLORS = ['#ff66c4', '#6ad8ff', '#5ef2b0', '#ffd54a', '#a78bfa', '#ffffff'];
+      const CELL = 24, FADE = 900;
+      let on = !reduce, color = '#ff66c4', style = 'squares', grid = true, pts = [], cells = new Map(), raf = 0, hue = 0, lx = null, ly = null;
+      try {
+        const o = localStorage.getItem('ch-trail'); if (o !== null) on = o === '1';
+        color = localStorage.getItem('ch-trail-c') || color;
+        style = localStorage.getItem('ch-trail-s') || style;
+        const g = localStorage.getItem('ch-grid'); if (g !== null) grid = g === '1';
+      } catch (e) {}
+      function save() { try { localStorage.setItem('ch-trail', on ? '1' : '0'); localStorage.setItem('ch-trail-c', color); localStorage.setItem('ch-trail-s', style); localStorage.setItem('ch-grid', grid ? '1' : '0'); } catch (e) {} }
+      function size() { cv.width = window.innerWidth; cv.height = window.innerHeight; }
+      size(); window.addEventListener('resize', size);
+      cv.style.display = on ? 'block' : 'none';
+      const gridEl = document.getElementById('sq-grid'); gridEl.classList.toggle('off', !grid);
+
+      function paint(c, i) { return color === 'rainbow' ? 'hsl(' + ((c ? c.h : i) % 360) + ',90%,65%)' : color; }
+
+      function loop(now) {
+        ctx.clearRect(0, 0, cv.width, cv.height);
+        pts = pts.filter(function (p) { return now - p.t < 650; });
+        for (let i = 0; i < pts.length; i++) {
+          const p = pts[i], k = 1 - (now - p.t) / 650;
+          ctx.globalAlpha = k * 0.9; ctx.fillStyle = paint(p, 0);
+          ctx.beginPath(); ctx.arc(p.x, p.y, 2 + 7 * k, 0, 6.2832); ctx.fill();
+        }
+        cells.forEach(function (c, key) {
+          const age = now - c.t;
+          if (age > FADE) { cells.delete(key); return; }
+          ctx.globalAlpha = (1 - age / FADE) * c.a * c.r; ctx.fillStyle = paint(c, 0);
+          ctx.fillRect(c.i * CELL + 1, c.j * CELL + 1, CELL - 1, CELL - 1);
+        });
+        ctx.globalAlpha = 1;
+        raf = (pts.length || cells.size) ? requestAnimationFrame(loop) : 0;
+      }
+      function addDot(x, y) { pts.push({ x: x, y: y, t: performance.now(), h: hue }); hue = (hue + 7) % 360; if (pts.length > 140) pts.shift(); }
+      function put(i, j, a) {
+        const k = i + ',' + j, c = cells.get(k), now = performance.now();
+        if (c && c.a >= a) { c.t = now; return; }
+        cells.set(k, { i: i, j: j, t: now, a: a, h: hue, r: 0.7 + Math.random() * 0.3 });
+      }
+      function light(x, y) {
+        const cx = Math.floor(x / CELL), cy = Math.floor(y / CELL);
+        put(cx, cy, 1);
+        for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) { if ((di || dj) && Math.random() < 0.28) put(cx + di, cy + dj, 0.45); }
+        hue = (hue + 5) % 360;
+        if (cells.size > 500) cells.delete(cells.keys().next().value);
+      }
+
+      window.addEventListener('pointermove', function (e) {
+        if (!on) return;
+        if (style === 'squares') {
+          if (lx !== null) {
+            const dx = e.clientX - lx, dy = e.clientY - ly, steps = Math.min(40, Math.floor(Math.hypot(dx, dy) / 10));
+            for (let i = 1; i <= steps; i++) light(lx + dx * i / (steps + 1), ly + dy * i / (steps + 1));
+          }
+          light(e.clientX, e.clientY);
         } else {
-          document.body.style.backgroundImage = "linear-gradient(rgba(15, 10, 20, 0.45), rgba(15, 10, 20, 0.55)), url('bg.gif')";
-          lagBtn.innerText = '⚡ Lag Fix: OFF';
-          lagBtn.style.background = '#ff66c4';
-          lagBtn.style.color = '#ffffff';
+          if (lx !== null) {
+            const dx = e.clientX - lx, dy = e.clientY - ly, steps = Math.min(12, Math.floor(Math.hypot(dx, dy) / 7));
+            for (let i = 1; i <= steps; i++) addDot(lx + dx * i / (steps + 1), ly + dy * i / (steps + 1));
+          }
+          addDot(e.clientX, e.clientY);
         }
+        lx = e.clientX; ly = e.clientY;
+        if (!raf) raf = requestAnimationFrame(loop);
+      }, { passive: true });
+      window.addEventListener('pointerup', function () { lx = ly = null; });
+      document.addEventListener('pointerleave', function () { lx = ly = null; });
+
+      const box = document.getElementById('tr-on'), sw = document.getElementById('tr-sw'), sq = document.getElementById('sq-on');
+      const styleBtns = document.querySelectorAll('#tr-style button');
+      function mark() {
+        sw.querySelectorAll('.st-sw').forEach(function (b) { b.classList.toggle('on', b.dataset.c === color); });
+        styleBtns.forEach(function (b) { b.classList.toggle('on', b.dataset.s === style); });
       }
-    </script>
-  </body>
+      function mk(c, cls) {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'st-sw ' + (cls || ''); b.dataset.c = c; b.title = c === 'rainbow' ? 'Rainbow' : c;
+        if (!cls) b.style.background = c;
+        b.onclick = function () { color = c; save(); mark(); }; return b;
+      }
+      COLORS.forEach(function (c) { sw.appendChild(mk(c)); });
+      sw.appendChild(mk('rainbow', 'rainbow'));
+      const pick = document.createElement('input'); pick.type = 'color'; pick.className = 'st-sw'; pick.title = 'Pick your own color'; pick.value = /^#[0-9a-f]{6}$/i.test(color) ? color : '#ff66c4';
+      pick.oninput = function () { color = pick.value; save(); mark(); };
+      sw.appendChild(pick);
+      styleBtns.forEach(function (b) { b.onclick = function () { style = b.dataset.s; save(); mark(); }; });
+      box.checked = on; sq.checked = grid; mark();
+      box.onchange = function () {
+        on = box.checked; save(); cv.style.display = on ? 'block' : 'none';
+        if (!on) { pts = []; cells.clear(); ctx.clearRect(0, 0, cv.width, cv.height); lx = ly = null; }
+      };
+      sq.onchange = function () { grid = sq.checked; save(); gridEl.classList.toggle('off', !grid); };
+    })();
+  </script>
+  <script>
+    (function () {
+      /* UPDATE LOG.
+         To announce an update: add a new entry at the TOP of this list with a NEW version.
+         Everyone who opens the site will see it once, right after the boot screen.
+         If you don't change the version, nobody sees it again. */
+      const CHANGELOG = [
+        { version: '3.4.4', title: 'BIG UPDATE', date: 'Dec 30, 2026', items: [
+          'Added a web engine and you can watch youtube (beta) or tiktok'
+          'DM Zaidmaakaneenee in discord or 657 679 7124 for suggestions'
+          'planning to add a new year theme'
+        ] },
+        { version: '3.4.3', title: 'Games tab', date: 'Dec 29, 2026', items: [
+          '🎮 A Games tab on the left side. Click it to open a panel of games'
+        ] },
+        { version: '3.4.2', title: 'Square mouse trail', date: 'Dec 29, 2026', items: [
+          '🟪 A new mouse trail that lights up little squares as you move',
+          '🔲 A faint square pattern over the wallpaper',
+          '⚙️ Switch between squares and dots, or turn the pattern off, in Settings'
+        ] },
+        { version: '3.4.1', title: 'Minecraft', date: 'Dec 29, 2026', items: [
+          '⛏️ Added a Minecraft game tile'
+        ] },
+        { version: '3.3', title: 'Snow, Santa hat and mouse trail', date: 'Dec 28, 2026', items: [
+          '❄️ Snow now falls instead of cherry petals',
+          '🎅 A Santa hat on top of the C in the logo',
+          '✨ A mouse trail that follows your cursor. Change its color in Settings',
+          '📜 This update log, which shows up whenever there’s something new',
+          '🖼️ Wallpapers, plus settings to change the trail color'
+        ] },
+        { version: '3.2', title: 'Discord final', date: 'Dec 2026', items: [
+          'Added admins and a mod log, with a place to mute, kick, ban and add other people',
+          'Added admin-only chats and reports'
+        ] },
+        { version: '3.1', title: 'Improving Discord', date: 'Dec 2026', items: [
+          'We added nickname and name requests',
+          'Added the winter countdown and clock'
+        ] },
+        { version: '3.0', title: 'We added Discord!!', date: 'Nov 2026', items: [
+          'Added Discord',
+          'Added the new layout by Jaxon and Aaron',
+          'Improved Geometry Dash',
+          'And added a blacklist and whitelist by email'
+        ] }
+      ];
+
+      const $ = function (id) { return document.getElementById(id); };
+      const latest = CHANGELOG[0].version;
+
+      function render() {
+        const body = $('cl-body'); body.textContent = '';
+        CHANGELOG.forEach(function (e, i) {
+          const box = document.createElement('div'); box.className = 'cl-entry' + (i === 0 ? ' latest' : '');
+          const h = document.createElement('h4'); h.textContent = 'v' + e.version + ' · ' + e.title;
+          if (i === 0) { const n = document.createElement('span'); n.className = 'cl-new'; n.textContent = 'NEW'; h.appendChild(n); }
+          if (e.date) { const d = document.createElement('small'); d.textContent = e.date; h.appendChild(d); }
+          const ul = document.createElement('ul');
+          e.items.forEach(function (t) { const li = document.createElement('li'); li.textContent = t; ul.appendChild(li); });
+          box.append(h, ul); body.appendChild(box);
+        });
+      }
+      function open() { render(); $('cl-overlay').hidden = false; $('cl-body').parentElement.scrollTop = 0; }
+      function close() {
+        $('cl-overlay').hidden = true;
+        try { localStorage.setItem('ch-seen-version', latest); } catch (e) {}
+      }
+      $('cl-ok').onclick = close; $('cl-x').onclick = close;
+      $('cl-overlay').addEventListener('click', function (e) { if (e.target === $('cl-overlay')) close(); });
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('cl-overlay').hidden) close(); });
+      $('st-log').onclick = function () { $('st-overlay').hidden = true; open(); };
+
+      let seen = null; try { seen = localStorage.getItem('ch-seen-version'); } catch (e) {}
+      if (seen !== latest) {
+        (function wait(tries) {
+          const b = $('boot');
+          if (!b || b.classList.contains('out') || tries > 40) open(); else setTimeout(function () { wait(tries + 1); }, 300);
+        })(0);
+      }
+    })();
+  </script>
+  <script>
+    (function () {
+      /* YOUR GAMES.
+         Each line is one game card. Replace a placeholder line with a real game:
+           name:     the label under the card
+           url:      the game's page or link  (leave as '#' to keep it an empty slot)
+           icon:     optional picture, like 'icons/mygame.png' (a controller shows if you leave it out)
+           external: true opens the game in a new tab
+         To add more slots, copy any line. Keep a comma after every line except the last one. */
+      const GAMES = [
+        { name: 'Game slot 1', url: '#' },
+        { name: 'Game slot 2', url: '#' },
+        { name: 'Game slot 3', url: '#' },
+        { name: 'Game slot 4', url: '#' },
+        { name: 'Game slot 5', url: '#' },
+        { name: 'Game slot 6', url: '#' }
+      ];
+
+      const $ = function (id) { return document.getElementById(id); };
+      const tab = $('gm-tab'), panel = $('gm-panel'), back = $('gm-back'), grid = $('gm-grid');
+
+      GAMES.forEach(function (g) {
+        const empty = !g.url || g.url === '#';
+        const el = document.createElement(empty ? 'div' : 'a');
+        el.className = 'gm-card' + (empty ? ' empty' : '');
+        if (empty) el.setAttribute('aria-label', g.name + ' (empty slot)');
+        else { el.href = g.url; if (g.external) { el.target = '_blank'; el.rel = 'noopener noreferrer'; } }
+        if (empty) {
+          const plus = document.createElement('span'); plus.className = 'plus'; plus.textContent = '＋'; el.appendChild(plus);
+        } else if (g.icon && /\.(png|jpe?g|gif|webp|svg)$/i.test(g.icon)) {
+          const img = document.createElement('img'); img.src = g.icon; img.alt = '';
+          img.onerror = function () { img.remove(); el.insertAdjacentHTML('afterbegin', ICONS.game); };
+          el.appendChild(img);
+        } else el.insertAdjacentHTML('afterbegin', ICONS.game);
+        const label = document.createElement('span'); label.textContent = g.name;
+        if (empty) { const s = document.createElement('small'); s.textContent = 'Empty slot'; label.appendChild(s); }
+        el.appendChild(label); grid.appendChild(el);
+      });
+
+      function setOpen(on) {
+        panel.classList.toggle('open', on); back.classList.toggle('open', on);
+        tab.setAttribute('aria-expanded', String(on));
+      }
+      tab.onclick = function () { setOpen(!panel.classList.contains('open')); };
+      back.onclick = function () { setOpen(false); };
+      $('gm-x').onclick = function () { setOpen(false); };
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && panel.classList.contains('open')) setOpen(false); });
+    })();
+  </script>
+  <script>
+    (function () {
+      const b = document.getElementById('boot'); if (!b) return;
+      if (document.documentElement.classList.contains('no-boot')) { b.remove(); return; }
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      let done = false;
+      function end() {
+        if (done) return; done = true;
+        try { sessionStorage.setItem('boot-seen', '1'); } catch (e) {}
+        b.classList.add('out'); setTimeout(function () { b.remove(); }, 700);
+      }
+      setTimeout(end, reduce ? 800 : 4900);
+      b.addEventListener('click', end); b.addEventListener('touchstart', end, { passive: true }); window.addEventListener('keydown', end, { once: true });
+    })();
+  </script>
+  <button class="gm-tab" id="gm-tab" type="button" aria-expanded="false" aria-controls="gm-panel">🎮 Games</button>
+  <div class="gm-back" id="gm-back"></div>
+  <aside class="gm-panel" id="gm-panel" aria-label="Games">
+    <header><strong>Games</strong><button class="st-x" id="gm-x" type="button" aria-label="Close games">✕</button></header>
+    <div class="gm-grid" id="gm-grid"></div>
+  </aside>
+  <a class="sound-tab" href="soundboard.html">🔊 Soundboard</a>
+  <script>
+    (function () {
+      if (window.self !== window.top) return; // already inside about:blank
+      function cloak() {
+        const w = window.open('about:blank');
+        if (!w) return false;
+        const f = w.document.createElement('iframe');
+        f.src = location.href;
+        f.allowFullscreen = true;
+        f.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0';
+        w.document.body.appendChild(f);
+        f.focus();
+        location.replace('https://www.google.com');
+        return true;
+      }
+      if (!cloak()) addEventListener('click', cloak, { once: true });
+    })();
+  </script>
+</body>
 </html>
+
