@@ -394,7 +394,7 @@
     .cap { position: relative; display: inline-block; }
     .hat { position: absolute; left: -0.16em; top: -0.36em; width: 0.8em; height: auto; transform: rotate(-16deg); pointer-events: none; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.35)); }
 
-    .cl-overlay { z-index: 22; }
+    .cl-overlay { z-index: 36; }
     .cl-entry { margin: 12px 0; padding: 12px 16px; border-radius: 18px; background: rgba(255, 102, 196, 0.12); }
     .cl-entry.latest { background: rgba(255, 102, 196, 0.24); border: 2px solid var(--pink-soft); }
     .cl-entry h4 { margin: 0 0 6px; font-size: 16px; }
@@ -437,6 +437,8 @@
     #ny-text .huge { font-size: clamp(64px, 16vw, 150px); line-height: 1; }
     #ny-text .small { font-family: 'Trebuchet MS', 'Segoe UI', sans-serif; font-size: clamp(18px, 3.5vw, 28px); }
     @keyframes nyScroll { from { transform: translateY(0); } to { transform: translateY(calc(-100vh - 600px)); } }
+
+    .lt { display: inline-block; transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1); will-change: transform; }
 
     /* ---------- boot screen (Windows 11 style) ---------- */
     #boot { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; overflow: hidden; background: #000; color: #fff; cursor: pointer; transition: opacity 0.6s ease, visibility 0.6s; }
@@ -568,6 +570,16 @@
     </section>
   </div>
 
+  <canvas id="fw" aria-hidden="true"></canvas>
+  <div id="ny-text" aria-hidden="true"><p class="big">🎆 Happy New Year! 🎆</p><p class="huge">Happy 2027</p><p class="big">🎉 Happy 1 year of using Chill Hub! 🎉</p><p class="small">Thanks for hanging out in Chill Hub</p><p class="small">Here’s to a great year ahead</p></div>
+
+  <button class="gm-tab" id="gm-tab" type="button" aria-expanded="false" aria-controls="gm-panel">🎮 Games</button>
+  <div class="gm-back" id="gm-back"></div>
+  <aside class="gm-panel" id="gm-panel" aria-label="Games">
+    <header><strong>Games</strong><button class="st-x" id="gm-x" type="button" aria-label="Close games">✕</button></header>
+    <div class="gm-grid" id="gm-grid"></div>
+  </aside>
+
   <script>
     /* =========================================================
        YOUR SHORTCUTS
@@ -655,7 +667,7 @@
         else if (hit.external) window.open(hit.url, '_blank', 'noopener');
         else window.location.href = hit.url;
       } else {
-        window.location.href = 'proxy.html#' + encodeURIComponent(input.value.trim());
+        window.open('https://www.google.com/search?q=' + encodeURIComponent(input.value.trim()), '_blank', 'noopener');
       }
     });
 
@@ -1558,6 +1570,11 @@
          Everyone who opens the site will see it once, right after the boot screen.
          If you don't change the version, nobody sees it again. */
       const CHANGELOG = [
+        { version: '3.8', title: 'Bouncy logo and faster startup', date: 'Dec 31, 2026', items: [
+          '🔤 Move your mouse over the Chill Hub logo. The letters pop up in a wave and settle back down',
+          '⚡ The update log now shows right after the boot screen, and the fireworks play behind it',
+          '🎆 Fixed the fireworks not showing up when the tab loads in the background'
+        ] },
         { version: '3.7', title: 'Happy New Year!', date: 'Dec 31, 2026', items: [
           '🎆 New Year’s Eve fireworks and a scrolling Happy 2027 message',
           '🎂 Happy 1 year of using Chill Hub!',
@@ -1627,7 +1644,7 @@
       if (seen !== latest) {
         (function wait(tries) {
           const b = $('boot');
-          if (!window.__nyBusy && (!b || b.classList.contains('out') || tries > 40)) open(); else if (tries > 100) open(); else setTimeout(function () { wait(tries + 1); }, 300);
+          if (!b || b.classList.contains('out') || tries > 40) open(); else setTimeout(function () { wait(tries + 1); }, 300);
         })(0);
       }
     })();
@@ -1694,14 +1711,25 @@
         running = false; cv.style.display = 'none'; ctx.clearRect(0, 0, cv.width, cv.height);
         txt.classList.remove('go'); window.__nyBusy = false;
       }
+      let waitingVis = false;
       function run() {
-        if (running) return; running = true;
+        if (running) return;
+        if (document.hidden) {
+          if (!waitingVis) {
+            waitingVis = true;
+            document.addEventListener('visibilitychange', function again() {
+              if (!document.hidden) { document.removeEventListener('visibilitychange', again); waitingVis = false; run(); }
+            });
+          }
+          return;
+        }
+        running = true;
         try { sessionStorage.setItem('ny-seen', '1'); } catch (e) {}
         if (reduce) { finish(); return; }
         cv.width = window.innerWidth; cv.height = window.innerHeight; cv.style.opacity = '1'; cv.style.display = 'block';
         txt.classList.remove('go'); void txt.offsetWidth; txt.classList.add('go');
         const W = cv.width, H = cv.height, start = performance.now();
-        let last = start, nextL = 0, rockets = [], parts = [];
+        let last = start, nextL = 0, rockets = [], parts = [], elapsed = 0;
 
         function burst(x, y) {
           const c1 = COLS[Math.floor(Math.random() * COLS.length)], c2 = COLS[Math.floor(Math.random() * COLS.length)], n = 50 + Math.floor(Math.random() * 30);
@@ -1711,7 +1739,7 @@
           }
         }
         function frame(now) {
-          const dt = Math.min((now - last) / 1000, 0.05), el = now - start; last = now;
+          const dt = Math.min((now - last) / 1000, 0.05); last = now; elapsed += dt * 1000; const el = elapsed;
           if (el < 2600 && el >= nextL) {
             nextL = el + 240 + Math.random() * 300;
             const x = W * (0.12 + Math.random() * 0.76), ty = H * (0.14 + Math.random() * 0.3);
@@ -1742,9 +1770,41 @@
       if (document.documentElement.classList.contains('ny-time') && !seen) {
         (function wait(n) {
           const b = $('boot');
-          if (!b || b.classList.contains('out') || n > 60) setTimeout(run, 500); else setTimeout(function () { wait(n + 1); }, 250);
+          if (!b || b.classList.contains('out') || n > 60) run(); else setTimeout(function () { wait(n + 1); }, 250);
         })(0);
       } else window.__nyBusy = false;
+    })();
+  </script>
+  <script>
+    (function () {
+      const logo = document.querySelector('main .logo'); if (!logo) return;
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const units = [];
+      (function wrap(node) {
+        Array.from(node.childNodes).forEach(function (n) {
+          if (n.nodeType === 3) {
+            if (!n.textContent.trim()) return;
+            const frag = document.createDocumentFragment();
+            Array.from(n.textContent).forEach(function (ch) { const s = document.createElement('span'); s.className = 'lt'; s.textContent = ch; frag.appendChild(s); units.push(s); });
+            node.replaceChild(frag, n);
+          } else if (n.nodeType === 1) {
+            if (n.classList.contains('cap')) { n.classList.add('lt'); units.push(n); }
+            else if (n.tagName.toLowerCase() !== 'svg') wrap(n);
+          }
+        });
+      })(logo);
+      function wave(e) {
+        const fs = parseFloat(getComputedStyle(logo).fontSize) || 80, R = fs * 1.15;
+        units.forEach(function (u) {
+          const r = u.getBoundingClientRect(), k = Math.max(0, 1 - Math.abs(e.clientX - (r.left + r.width / 2)) / R);
+          u.style.transform = k > 0.02 ? 'translateY(' + (-k * fs * 0.3).toFixed(1) + 'px)' : '';
+        });
+      }
+      function settle() { units.forEach(function (u) { u.style.transform = ''; }); }
+      logo.addEventListener('pointermove', wave);
+      logo.addEventListener('pointerleave', settle);
+      logo.addEventListener('pointerup', settle);
+      logo.addEventListener('pointercancel', settle);
     })();
   </script>
   <script>
@@ -1762,33 +1822,6 @@
       b.addEventListener('click', end); b.addEventListener('touchstart', end, { passive: true }); window.addEventListener('keydown', end, { once: true });
     })();
   </script>
-  <canvas id="fw" aria-hidden="true"></canvas>
-  <div id="ny-text" aria-hidden="true"><p class="big">🎆 Happy New Year! 🎆</p><p class="huge">Happy 2027</p><p class="big">🎉 Happy 1 year of using Chill Hub! 🎉</p><p class="small">Thanks for hanging out in Chill Hub</p><p class="small">Here’s to a great year ahead</p></div>
-
-  <button class="gm-tab" id="gm-tab" type="button" aria-expanded="false" aria-controls="gm-panel">🎮 Games</button>
-  <div class="gm-back" id="gm-back"></div>
-  <aside class="gm-panel" id="gm-panel" aria-label="Games">
-    <header><strong>Games</strong><button class="st-x" id="gm-x" type="button" aria-label="Close games">✕</button></header>
-    <div class="gm-grid" id="gm-grid"></div>
-  </aside>
   <a class="sound-tab" href="soundboard.html">🔊 Soundboard</a>
-  <script>
-    (function () {
-      if (window.self !== window.top) return; // already inside about:blank
-      function cloak() {
-        const w = window.open('about:blank');
-        if (!w) return false;
-        const f = w.document.createElement('iframe');
-        f.src = location.href;
-        f.allowFullscreen = true;
-        f.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0';
-        w.document.body.appendChild(f);
-        f.focus();
-        location.replace('https://www.google.com');
-        return true;
-      }
-      if (!cloak()) addEventListener('click', cloak, { once: true });
-    })();
-  </script>
 </body>
 </html>
